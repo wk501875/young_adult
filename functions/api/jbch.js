@@ -651,6 +651,49 @@ async function calImagePut(env, form) {
   await env.CAL.put(`month:${month}`, JSON.stringify({ ...old, image: true }));
   return { status: 'ok' };
 }
+// 월정표 사진 → 일정 줄 글 (Cloudflare Workers AI, 바인딩 이름 AI). 저장은 하지 않고 글만 돌려줌 → 앱에서 확인 후 저장
+const CAL_READ_MODELS = ['@cf/meta/llama-4-scout-17b-16e-instruct', '@cf/google/gemma-3-12b-it'];
+async function calImageRead(env, form) {
+  const who = await whoAmI(env, String(form.get('hash') || ''));
+  if (who.error) return who.error;
+  if (!who.superAdmin && !who.editDepts.length) return { status: 'error', result: '일정을 넣을 수 있는 관리자만 할 수 있어요' };
+  if (!env.AI) return { status: 'error', result: 'Cloudflare에 AI 연결(바인딩 이름 AI)이 아직 안 됐어요' };
+  const month = String(form.get('month') || '');
+  const file = form.get('file');
+  if (!isMonth(month) || !file || typeof file === 'string') return { status: 'error', result: '사진을 확인해 주세요' };
+  if (file.size > 4 * 1024 * 1024) return { status: 'error', result: '사진이 너무 커요 (4MB 이하)' };
+  const bytes = new Uint8Array(await file.arrayBuffer());
+  let bin = '';
+  for (let i = 0; i < bytes.length; i += 0x8000) bin += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
+  const dataUrl = `data:${/^image\/(png|jpeg|webp)$/.test(file.type) ? file.type : 'image/jpeg'};base64,${btoa(bin)}`;
+  const [y, mo] = month.split('-').map(Number);
+  const prompt = `이 사진은 한국 교회의 ${y}년 ${mo}월 월간 일정표(월정표)야. 사진에 적힌 일정을 하나도 빠짐없이 아래 형식으로 한 줄에 하나씩만 적어 줘. 다른 말, 번호, 기호, 설명은 쓰지 마.
+형식:
+월/일 일정 이름
+월/일~월/일 일정 이름   (여러 날 계속되는 일정)
+시간이 적혀 있으면 줄 끝에 (오후 2시) 처럼 붙여.
+예:
+${mo}/14 청년회 전체교제 (오후 2시)
+${mo}/2~${mo}/8 대전도집회
+사진에 없는 일정을 지어내지 마. 글자가 흐려서 확실하지 않으면 그 줄 끝에 (확인) 이라고 붙여.`;
+  let text = '', lastErr = '';
+  for (const model of CAL_READ_MODELS) {
+    try {
+      const r = await env.AI.run(model, {
+        messages: [{ role: 'user', content: [{ type: 'text', text: prompt }, { type: 'image_url', image_url: { url: dataUrl } }] }],
+        max_tokens: 2048, temperature: 0.1,
+      });
+      text = String(r?.response ?? r?.result?.response ?? '').trim();
+      if (text) break;
+    } catch (e) { lastErr = String(e?.message || e).slice(0, 120); }
+  }
+  if (!text) return { status: 'error', result: `사진을 읽지 못했어요${lastErr ? ` (${lastErr})` : ''}` };
+  // 날짜로 시작하는 줄만 (목록 기호·굵게 표시 떼기)
+  const lines = text.split('\n').map((l) => l.replace(/^[\s\-*•·\d.)]*?(?=\d{1,2}\s*[./월])/, '').replace(/\*\*/g, '').replace(/\s*\([월화수목금토일]\)/g, '').trim())
+    .filter((l) => /^\d{1,2}\s*[./월]\s*\d{1,2}/.test(l));
+  if (!lines.length) return { status: 'error', result: '사진에서 일정을 찾지 못했어요. 더 밝고 반듯한 사진으로 해 보세요' };
+  return { status: 'ok', result: lines.join('\n') };
+}
 async function calImageGet(env, p) {
   if (!env.CAL || !isMonth(p.month)) return json({ status: 'error', result: '그림이 없어요' });
   const who = await whoAmI(env, p.hash);
@@ -934,6 +977,7 @@ export async function onRequestPost({ request, env }) {
   if ((request.headers.get('Content-Type') || '').includes('multipart/form-data')) {
     const form = await request.formData().catch(() => null);
     if (form && form.get('api') === 'cal_img_put') return json(await calImagePut(env, form));
+    if (form && form.get('api') === 'cal_img_read') return json(await calImageRead(env, form));
     return json(await upload(env, form));
   }
 

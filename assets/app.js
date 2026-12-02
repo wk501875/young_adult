@@ -315,7 +315,7 @@
    * 화면 (UI)
    * ════════════════════════════════════════════════════════════ */
   const APP = C.appName || '일산교회 청년회';
-  const APP_VERSION = '11.14-d'; // 내 정보 맨 아래에 보임 (휴대폰이 새 버전을 받았는지 확인용)
+  const APP_VERSION = '12.02-a'; // 내 정보 맨 아래에 보임 (휴대폰이 새 버전을 받았는지 확인용)
   // 화면 밝기 (기본: 밝게)
   const darkMQ = window.matchMedia('(prefers-color-scheme: dark)');
   function applyTheme() {
@@ -2371,7 +2371,12 @@
     const year = Number(month.slice(0, 4));
     const sh = openSheet({
       title: '여러 개 붙여넣기',
-      body: `<p class="sheet__text">한 줄에 일정 하나씩. 날짜로 시작하면 돼요.</p>
+      body: `<div class="bulk-photo">
+          <button type="button" class="btn btn--sm" id="bPhoto">${icon('image')}월정표 사진에서 읽기</button>
+          <small>사진 속 일정을 AI가 읽어 아래에 적어 줘요. 저장 전에 꼭 확인해 주세요</small>
+          <input type="file" id="bPhotoFile" accept="image/*" hidden>
+        </div>
+        <p class="sheet__text">한 줄에 일정 하나씩. 날짜로 시작하면 돼요.</p>
         <pre class="bulk-ex">11/14 청년회 전체교제 (김반석 전도사)
 11/2~8 대전도집회 / 강사: 오세일 목사
 11/23~27 청년 부서연합 전도집회</pre>
@@ -2393,6 +2398,24 @@
     $t.addEventListener('input', preview);
     preview();
     $t.focus();
+    // 월정표 사진 → AI가 읽은 줄 글을 입력 칸에 채움 (저장은 사람이 확인하고)
+    const $pf = sh.el.querySelector('#bPhotoFile'), $pb = sh.el.querySelector('#bPhoto');
+    $pb.onclick = () => $pf.click();
+    $pf.onchange = async () => {
+      const file = $pf.files[0];
+      $pf.value = '';
+      if (!file) return;
+      $pb.disabled = true; $pb.innerHTML = `${spinner}사진 읽는 중 · 30초쯤 걸려요`;
+      const small = await shrink(file, 1600, 0.85);
+      const fd = new FormData();
+      fd.append('api', 'cal_img_read'); fd.append('hash', auth.hash); fd.append('month', month); fd.append('file', small.blob, 'month.jpg');
+      const r = await send(fd);
+      $pb.disabled = false; $pb.innerHTML = `${icon('image')}다른 사진에서 읽기`;
+      if (r.status !== 'ok') { toast(errText(r), { tone: 'error' }); return; }
+      $t.value = ($t.value.trim() ? `${$t.value.trim()}\n` : '') + r.result;
+      const out = preview();
+      toast(`일정 ${out.length}개를 읽었어요. 날짜·이름이 맞는지 확인해 주세요${/\(확인\)/.test(r.result) ? ' ((확인) 붙은 줄은 특히)' : ''}`);
+    };
     saveBtn.onclick = async (ev) => {
       ev.stopPropagation();
       const list = preview();

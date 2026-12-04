@@ -107,6 +107,18 @@
       .map((s) => cleanName(s.replace(/^[-·•*]+/, '')))
       .filter((s) => /^[가-힣]{2,5}$/.test(s) && !NOT_NAMES.has(s)))];
   }
+  // 참석 소제목 없이 본문 맨 앞에 "- 김민수b, 이수진s, …" 처럼 적은 글 (충성부 등):
+  // 첫 소제목([ … ] 또는 ■) 전까지에서 b/s 붙은 이름만 골라 씀. 두 명 이상일 때만 참석자로 봄
+  function namesBeforeSections(text) {
+    const head = [];
+    for (const line of String(text).split('\n')) {
+      if (/^\s*(\[[^\]]{1,20}\]|[■▶●◆])/.test(line)) break;
+      head.push(line);
+    }
+    const found = [...head.join('\n').matchAll(/(?:^|[\s,，、·\-–])([가-힣]{2,5})\s?[bsBS](?=$|[\s,，、·])/gm)].map((m) => m[1]);
+    const names = [...new Set(found)].filter((s) => !NOT_NAMES.has(s));
+    return names.length >= 2 ? names : [];
+  }
   // 기도제목 한 줄: "- 김가람: 내용" 또는 "심윤서s - 백영주 (대학동기) : 내용"
   // 세 가지 양식을 모두 읽음
   //  · 앱/한 줄:   "- 김가람: 내용"  "심윤서s - 백영주 (대학동기) : 내용"   (순종부 등)
@@ -185,7 +197,7 @@
       text,
       sec,
       hasBody: !!body.trim(),
-      people: namesFrom(sec.people || []),
+      people: sec.people ? namesFrom(sec.people) : namesBeforeSections(text),
       verse: sec.verse?.[0] || '',
       verseNote: (sec.verse || []).slice(1).join('\n'),
       share: (sec.share || []).join('\n'),
@@ -315,7 +327,7 @@
    * 화면 (UI)
    * ════════════════════════════════════════════════════════════ */
   const APP = C.appName || '일산교회 청년회';
-  const APP_VERSION = '12.04-a'; // 내 정보 맨 아래에 보임 (휴대폰이 새 버전을 받았는지 확인용)
+  const APP_VERSION = '12.04-b'; // 내 정보 맨 아래에 보임 (휴대폰이 새 버전을 받았는지 확인용)
   // 화면 밝기 (기본: 밝게)
   const darkMQ = window.matchMedia('(prefers-color-scheme: dark)');
   function applyTheme() {

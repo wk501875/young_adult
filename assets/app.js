@@ -2362,7 +2362,7 @@
       const start = `${year}-${pad(m1)}-${pad(d1)}`;
       let end = '';
       if (d2) end = `${Number(m2 || m1) < Number(m1) ? year + 1 : year}-${pad(m2 || m1)}-${pad(d2)}`;
-      const tm = rest.match(/\s*[[(]?\s*((?:오전|오후|저녁|아침)\s*\d{1,2}시(?:\s*\d{1,2}분)?|\d{1,2}:\d{2})\s*[\])]?\s*$/);
+      const tm = rest.match(/\s*[[(]?\s*((?:오전|오후|저녁|아침|밤|낮|새벽)\s*\d{1,2}시(?:\s*\d{1,2}분)?|\d{1,2}:\d{2})\s*[\])]?\s*$/);
       out.push({ start, end, title: (tm ? rest.slice(0, tm.index) : rest).trim(), time: tm ? tm[1] : '' });
     }
     return { out, bad };

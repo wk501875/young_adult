@@ -195,6 +195,21 @@ async function reading(env, api, p, raw) {
   if (r.error) return r.error;
   const who = { u: { userid: r.id } };
   // 읽기 설정: 내 시작일(없으면 1월 1일부터) · 매일 알림 시각(한국 시각 6~23시, 없으면 끔)
+  // 말씀 하이라이트: { '43:3:16': [색 0~3, 칠한 시각], … } 통째로 저장 (나중에 고친 쪽을 따름)
+  if (api === 'rd_hl_get' || api === 'rd_hl_put') {
+    const hkey = `hl:${who.u.userid}`;
+    const cur = (await env.CAL.get(hkey, 'json')) || { map: {}, t: 0 };
+    if (api === 'rd_hl_get') return { status: 'ok', result: cur.map || {}, t: cur.t || 0 };
+    const map = raw.map && typeof raw.map === 'object' && !Array.isArray(raw.map) ? raw.map : null;
+    if (!map) return { status: 'error', result: '하이라이트를 확인해 주세요' };
+    const clean = {};
+    for (const [k, v] of Object.entries(map).slice(0, 5000)) {
+      if (/^\d{1,2}:\d{1,3}:\d{1,3}$/.test(k) && Array.isArray(v) && Number.isInteger(v[0]) && v[0] >= 0 && v[0] <= 3) clean[k] = [v[0], Number(v[1]) || 0];
+    }
+    const t = Number(raw.t) || Date.now();
+    if (t >= (cur.t || 0)) await env.CAL.put(hkey, JSON.stringify({ map: clean, t }));
+    return { status: 'ok', t: Math.max(t, cur.t || 0) };
+  }
   if (api === 'rd_cfg' || api === 'rd_cfg_set') {
     const ckey = `rcfg:${who.u.userid}`;
     const cur = (await env.CAL.get(ckey, 'json')) || { start: '', remind: '' };

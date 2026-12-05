@@ -3238,7 +3238,7 @@
     return `<section class="card bheat">
       <div class="bheat__head"><h2>하이라이트한 말씀</h2><small>${Object.keys(m).length}절</small></div>
       ${list.length ? `<div class="hllist" id="hlList">${list.map((g) => `<button type="button" class="hlrow" data-go="${g.b}:${g.c}"><i class="vdot hl${g.col}" aria-hidden="true"></i><span>${esc(refOf(g.vs.sort((a, z) => a.v - z.v)).label)}</span>${icon('right')}</button>`).join('')}</div>`
-        : '<p class="hint">본문에서 절을 누르면 색칠하거나 카톡으로 보낼 수 있어요</p>'}
+        : '<p class="hint">본문에서 절을 누르면 색칠·공유하거나 단어 뜻을 볼 수 있어요</p>'}
     </section>`;
   }
   const vsel = new Set();
@@ -3474,7 +3474,7 @@
           ${bfsCtl()}
         </div>
         <button type="button" class="bchapter__title" id="bPickBook" aria-label="${esc(BOOKS[b][0])} 다른 ${unit} 고르기"><b>${esc(BOOKS[b][0])} ${c}${unit}</b>${icon('right', 'bchapter__ic')}</button>
-        <p class="bhint">절을 누르면 색칠하거나 카톡으로 보낼 수 있어요</p>
+        <p class="bhint">절을 누르면 색칠·공유하거나 단어 뜻을 볼 수 있어요</p>
         <div class="btext" id="bChapText"><span class="sk sk-line"></span><span class="sk sk-line"></span><span class="sk sk-line" style="width:70%"></span></div>
         <div class="tovrow" id="bTov"></div>
         <button type="button" class="btn btn--primary bread__done" id="bChapDone">${icon('check')}다 읽었어요</button>
@@ -3754,7 +3754,7 @@
       let lastCh = 0;
       const multi = new Set(verses.map((v) => `${v.book}:${v.chapter}`)).size > 1;
       const tb = Number(verses[0].book), tcs = [...new Set(verses.filter((v) => Number(v.book) === tb).map((v) => Number(v.chapter)))];
-      $b.innerHTML = `<p class="bhint">절을 누르면 색칠하거나 카톡으로 보낼 수 있어요</p><div class="btext">${verses.map((v) => {
+      $b.innerHTML = `<p class="bhint">절을 누르면 색칠·공유하거나 단어 뜻을 볼 수 있어요</p><div class="btext">${verses.map((v) => {
         const ch = `${v.book}:${v.chapter}`;
         const h = multi && ch !== lastCh ? `<h4>${esc(v.bookname || '')} ${esc(v.chapter)}${Number(v.book) === 19 ? '편' : '장'}</h4>` : '';
         lastCh = ch;

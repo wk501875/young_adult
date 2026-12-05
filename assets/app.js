@@ -327,7 +327,7 @@
    * 화면 (UI)
    * ════════════════════════════════════════════════════════════ */
   const APP = C.appName || '일산교회 청년회';
-  const APP_VERSION = '12.06-c'; // 내 정보 맨 아래에 보임 (휴대폰이 새 버전을 받았는지 확인용)
+  const APP_VERSION = '12.06-d'; // 내 정보 맨 아래에 보임 (휴대폰이 새 버전을 받았는지 확인용)
   // 화면 밝기 (기본: 밝게)
   const darkMQ = window.matchMedia('(prefers-color-scheme: dark)');
   function applyTheme() {
@@ -3258,9 +3258,10 @@
     [...vsel].forEach((k) => { if (!document.querySelector(`.btext p[data-v="${k}"]`)) vsel.delete(k); }); // 화면에서 사라진 절은 빼기
     if (!vsel.size) { el.hidden = true; document.body.classList.remove('has-vbar'); return; }
     const m = hlMap(), anyHl = [...vsel].some((k) => m[k]);
+    const words = [...new Set([...vsel].sort().flatMap((k) => tovTags.get(k) || []))];
     const { label } = refOf([...vsel].map((k) => verseInfo.get(k)).filter(Boolean).sort((a, b) => a.b - b.b || a.c - b.c || a.v - b.v));
     el.innerHTML = `
-      <div class="vbar__top"><b>${esc(label)}</b><button type="button" class="vbar__x" data-act="clear" aria-label="고르기 취소">${icon('x')}</button></div>
+      <div class="vbar__top"><b>${esc(label)}</b>${words.length ? `<button type="button" class="vbar__dic" data-act="dic">${icon('search')}단어 뜻</button>` : ''}<button type="button" class="vbar__x" data-act="clear" aria-label="고르기 취소">${icon('x')}</button></div>
       <div class="vbar__row">
         <div class="vbar__colors">${HL_NAMES.map((n, i) => `<button type="button" class="vdot hl${i}" data-hl="${i}" aria-label="${n}으로 칠하기"></button>`).join('')}${anyHl ? `<button type="button" class="vdot vdot--off" data-hl="-1" aria-label="하이라이트 지우기">${icon('x')}</button>` : ''}</div>
         <button type="button" class="btn btn--sm" data-act="copy">${icon('copy')}글 복사</button>
@@ -3287,6 +3288,7 @@
     if (!a) return;
     if (a.dataset.act === 'clear') return clearVsel();
     if (a.dataset.act === 'share') return openVerseCard(keys);
+    if (a.dataset.act === 'dic') return openDic([...new Set(keys.flatMap((k) => tovTags.get(k) || []))]);
     const text = shareText(keys);
     let ok = false;
     try { await navigator.clipboard.writeText(text); ok = true; } catch { /* 아래 안내 */ }
@@ -3301,6 +3303,115 @@
     drawVbar();
   });
   window.addEventListener('hashchange', () => { if (vsel.size) clearVsel(); });
+  /* ─── 토브성경 자료: 장 소제목 · 구절 단어(성경사전) · 책 소개 · 이 장 설교 ───
+   * 선교회 허락을 받아 교회 안 앱에서만 씀 → 서버(rd_tov)가 로그인한 회원에게만 줌 */
+  const tovCache = new Map();
+  function tovJson(path) {
+    if (!tovCache.has(path)) {
+      tovCache.set(path, callApi('rd_tov', { path }).then((r) => (r.status === 'ok' ? r.result : null)).catch(() => null)
+        .then((j) => { if (!j) setTimeout(() => tovCache.delete(path), 60000); return j; })); // 못 받았으면 1분 뒤 다시 시도
+    }
+    return tovCache.get(path);
+  }
+  const tovBook = async (b) => { const all = await tovJson('books'); return Array.isArray(all) ? all.find((x) => x.book === b) || null : null; };
+  const tovChap = async (b, c) => { const bk = await tovJson(`chapters/${String(b).padStart(2, '0')}`); return bk?.chapters?.find?.((x) => x.c === c) || null; };
+  const tovTags = new Map(); // '43:3:16' → 그 절의 단어들
+  const safeUrl = (u) => (/^https:\/\//.test(String(u || '')) ? String(u) : '');
+  // 본문을 그린 뒤 소제목을 절 위에 끼워 넣고, 절마다 단어를 기억해 둠
+  async function tovDecorate($box, b, chs) {
+    for (const c of chs) {
+      const ch = await tovChap(b, c);
+      if (!ch || !$box.isConnected) continue;
+      Object.entries(ch.tags || {}).forEach(([v, ws]) => { if (Array.isArray(ws) && ws.length) tovTags.set(`${b}:${c}:${Number(v)}`, ws); });
+      (ch.headings || []).forEach((h) => {
+        const p = $box.querySelector(`p[data-v="${b}:${c}:${Number(h.v)}"]`);
+        if (p && !p.previousElementSibling?.classList.contains('bsub')) p.insertAdjacentHTML('beforebegin', `<h5 class="bsub">${esc(h.text)}</h5>`);
+      });
+    }
+    if (vsel.size) drawVbar();
+  }
+  // 본문 아래 단추 줄: 책 소개 · 이 장 설교 · 성경사전
+  async function tovExtras($el, b, chs) {
+    if (!$el) return;
+    $el.innerHTML = `<button type="button" class="chip tovx" data-tov="dic">${icon('search')}성경사전</button>`;
+    $el.onclick = (e) => {
+      const t = e.target.closest('[data-tov]')?.dataset.tov;
+      if (t === 'dic') openDic([]);
+      if (t === 'book') tovBook(b).then((bk) => bk && openTovBook(bk));
+      if (t === 'sermons') openSermons(b, chs);
+    };
+    const [bk, ...cs] = await Promise.all([tovBook(b), ...chs.map((c) => tovChap(b, c))]);
+    if (!$el.isConnected) return;
+    const n = cs.reduce((s, x) => s + (x?.sermons?.length || 0), 0);
+    const btns = [];
+    if (bk && (bk.guide?.length || bk.lectures?.length)) btns.push(`<button type="button" class="chip tovx" data-tov="book">${icon('bookopen')}${esc(bk.name)} 소개</button>`);
+    if (n) btns.push(`<button type="button" class="chip tovx" data-tov="sermons">${icon('play')}이 ${b === 19 ? '편' : '장'} 설교 ${n}</button>`);
+    $el.insertAdjacentHTML('afterbegin', btns.join(''));
+  }
+  const sermonHtml = (s) => {
+    const yt = /^[\w-]{6,20}$/.test(String(s.youtube || '')) ? s.youtube : '';
+    const url = yt ? `https://youtu.be/${yt}` : safeUrl(s.video) || safeUrl(s.audio);
+    const au = safeUrl(s.audio);
+    const meta = [s.kind, s.date, s.speaker].filter(Boolean).join(' · ');
+    const inner = `${yt ? `<img src="https://img.youtube.com/vi/${yt}/mqdefault.jpg" alt="" loading="lazy">` : `<span class="tsm__ic">${icon('play')}</span>`}<span class="tsm__t"><b>${esc(s.title || s.ref || '말씀')}</b><small>${esc([s.title ? s.ref : '', meta].filter(Boolean).join(' · '))}</small></span>`;
+    return `<li class="tsm">${url ? `<a href="${esc(url)}" target="_blank" rel="noopener">${inner}</a>` : `<div>${inner}</div>`}${au && au !== url ? `<a class="tsm__au" href="${esc(au)}" target="_blank" rel="noopener">${icon('play')}음성</a>` : ''}</li>`;
+  };
+  const byDate = (a, b) => String(b.date || '').localeCompare(String(a.date || ''));
+  function openTovBook(bk) {
+    const guide = (bk.guide || []).map((g) => `<h3 class="tguide__h">${esc(g.title)}</h3><p class="tguide">${esc(g.text)}</p>`).join('');
+    const lec = (bk.lectures || []).slice().sort(byDate);
+    openSheet({
+      title: `${bk.name} 소개`, backClose: true,
+      body: `<p class="tbook__meta">${esc([bk.testament, bk.section, bk.chapters ? `${bk.chapters}${bk.book === 19 ? '편' : '장'}` : ''].filter(Boolean).join(' · '))}</p>
+        ${guide}${lec.length ? `<h3 class="tguide__h">책 강의</h3><ul class="tsms">${lec.map(sermonHtml).join('')}</ul>` : ''}`,
+    });
+  }
+  async function openSermons(b, chs) {
+    const cs = await Promise.all(chs.map((c) => tovChap(b, c)));
+    const list = cs.flatMap((x) => x?.sermons || []).sort(byDate);
+    openSheet({ title: `${BOOKS[b]?.[0] || ''} ${chs.join('·')}${b === 19 ? '편' : '장'} 설교`, backClose: true, body: `<ul class="tsms">${list.map(sermonHtml).join('')}</ul>` });
+  }
+  // 성경사전: 고른 절의 단어들 + 직접 찾기 → 단어를 누르면 뜻
+  async function openDic(words) {
+    const sh = openSheet({
+      title: '성경사전', backClose: true,
+      body: `<input class="input tdic__q" type="search" placeholder="단어 찾기 (예: 가나안)" aria-label="단어 찾기" enterkeyhint="search">
+        <div class="tdic" aria-live="polite"><span class="sk sk-line"></span></div>`,
+    });
+    const $q = sh.el.querySelector('.tdic__q'), $l = sh.el.querySelector('.tdic');
+    const index = await tovJson('dic/index');
+    if (!sh.el.isConnected) return;
+    if (!Array.isArray(index)) { $l.innerHTML = `<p class="inline-error">${icon('alert')}사전을 불러오지 못했어요. 잠시 뒤 다시 열어 주세요</p>`; return; }
+    const has = new Set(index.map((x) => x.word));
+    const chips = (ws) => `<div class="tdic__words">${ws.map((w) => `<button type="button" class="chip" data-w="${esc(w)}">${esc(w)}</button>`).join('')}</div>`;
+    const list = () => {
+      const q = $q.value.trim();
+      if (q) {
+        const ws = [...new Set(index.filter((x) => x.word.includes(q) || (x.eng || '').toLowerCase().includes(q.toLowerCase())).map((x) => x.word))]
+          .sort((a, b) => (b.startsWith(q) - a.startsWith(q)) || a.length - b.length).slice(0, 60);
+        $l.innerHTML = ws.length ? chips(ws) : '<p class="tdic__hint">찾는 단어가 없어요</p>';
+        return;
+      }
+      const mine = words.filter((w) => has.has(w));
+      $l.innerHTML = mine.length ? `<p class="tdic__hint">고른 말씀에 나오는 단어예요</p>${chips(mine)}` : '<p class="tdic__hint">찾고 싶은 단어를 위에 입력하세요</p>';
+    };
+    const show = async (w) => {
+      const items = index.filter((x) => x.word === w);
+      $l.innerHTML = '<span class="sk sk-line"></span><span class="sk sk-line"></span>';
+      const texts = await Promise.all(items.map(async (x) => (await tovJson(`dic/${String(Math.floor(x.id / 100)).padStart(3, '0')}`))?.[x.id] || ''));
+      if (!sh.el.isConnected) return;
+      $l.innerHTML = `<button type="button" class="back tdic__back" data-back>${icon('left')}${$q.value.trim() ? '찾은 단어' : '단어 목록'}</button>
+        ${items.map((x, i) => `<article class="tdic__item"><h3>${esc(x.word)}${x.eng || x.hanja ? ` <small>${esc([x.eng, x.hanja].filter(Boolean).join(' · '))}</small>` : ''}</h3><p>${texts[i] ? esc(texts[i]) : '설명을 불러오지 못했어요'}</p></article>`).join('')}`;
+      sh.el.querySelector('.sheet').scrollTop = 0;
+    };
+    $l.onclick = (e) => {
+      const w = e.target.closest('[data-w]'); if (w) return show(w.dataset.w);
+      if (e.target.closest('[data-back]')) list();
+    };
+    $q.oninput = list;
+    list();
+  }
+
   let bibleDate = null;
   // 성경읽기 안의 세 칸: 맥체인(오늘 범위) · 성경 읽기(자유롭게) · 내 현황
   let bibleTab = store.get('bibleTab', 'plan');
@@ -3365,6 +3476,7 @@
         <button type="button" class="bchapter__title" id="bPickBook" aria-label="${esc(BOOKS[b][0])} 다른 ${unit} 고르기"><b>${esc(BOOKS[b][0])} ${c}${unit}</b>${icon('right', 'bchapter__ic')}</button>
         <p class="bhint">절을 누르면 색칠하거나 카톡으로 보낼 수 있어요</p>
         <div class="btext" id="bChapText"><span class="sk sk-line"></span><span class="sk sk-line"></span><span class="sk sk-line" style="width:70%"></span></div>
+        <div class="tovrow" id="bTov"></div>
         <button type="button" class="btn btn--primary bread__done" id="bChapDone">${icon('check')}다 읽었어요</button>
         <div class="bchapter__nav">
           <button type="button" class="btn btn--sm" id="bPrevCh"${hasPrev ? '' : ' disabled'}>${icon('left')}이전 ${unit}</button>
@@ -3399,6 +3511,7 @@
     if (!$t || readPos?.b !== b || readPos?.c !== c) return;
     $t.innerHTML = verses.length ? verses.map(verseHtml).join('')
       : `<p class="inline-error">${icon('alert')}본문을 불러오지 못했어요. 잠시 뒤 다시 열어 주세요</p>`;
+    if (verses.length) { tovDecorate($t, b, [c]); tovExtras(document.getElementById('bTov'), b, [c]); }
   }
 
   // ── 내 현황: 맥체인 1년 달력 표(지난해도) + 성경 66권 통독 진도 ──
@@ -3640,13 +3753,16 @@
       $b.dataset.loaded = '1';
       let lastCh = 0;
       const multi = new Set(verses.map((v) => `${v.book}:${v.chapter}`)).size > 1;
+      const tb = Number(verses[0].book), tcs = [...new Set(verses.filter((v) => Number(v.book) === tb).map((v) => Number(v.chapter)))];
       $b.innerHTML = `<p class="bhint">절을 누르면 색칠하거나 카톡으로 보낼 수 있어요</p><div class="btext">${verses.map((v) => {
         const ch = `${v.book}:${v.chapter}`;
         const h = multi && ch !== lastCh ? `<h4>${esc(v.bookname || '')} ${esc(v.chapter)}${Number(v.book) === 19 ? '편' : '장'}</h4>` : '';
         lastCh = ch;
         return `${h}${verseHtml(v)}`;
       }).join('')}</div>
+        <div class="tovrow"></div>
         <button type="button" class="btn btn--primary bread__done" data-done="${i}">${icon('check')}${isMarked(day, i) ? '읽었어요' : '다 읽었어요'}</button>`;
+      tovDecorate($b, tb, tcs); tovExtras($b.querySelector('.tovrow'), tb, tcs);
     };
     document.getElementById('breads').addEventListener('click', (e) => {
       const c = e.target.closest('[data-check]'), o = e.target.closest('[data-open]'), dn = e.target.closest('[data-done]');

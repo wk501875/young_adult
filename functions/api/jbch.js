@@ -194,6 +194,29 @@ async function reading(env, api, p, raw) {
   const r = await readerId(env, p.hash);
   if (r.error) return r.error;
   const who = { u: { userid: r.id } };
+  // 토브성경 자료 (선교회 허락, 교회 안 앱에서만): 로그인한 회원만 받음
+  // 파일은 KV tov:<경로> 에 둠 — 공개 저장소(깃허브)엔 넣지 않음. 최고 관리자만 올릴 수 있음
+  if (api === 'rd_tov' || api === 'rd_tov_put') {
+    const path = String(raw.path || '');
+    if (!/^(books|chapters\/(0[1-9]|[1-5]\d|6[0-6])|dic\/index|dic\/\d{3})$/.test(path)) return { status: 'error', result: '잘못된 자료 이름이에요' };
+    if (api === 'rd_tov_put') {
+      if (!adminsOf(env).includes(String(r.id).toLowerCase())) return { status: 'error', result: '최고 관리자만 할 수 있어요' };
+      const data = String(raw.data || '');
+      try { JSON.parse(data); } catch { return { status: 'error', result: 'JSON 모양이 아니에요' }; }
+      await env.CAL.put(`tov:${path}`, data);
+      return { status: 'ok', result: data.length };
+    }
+    let text = await env.CAL.get(`tov:${path}`);
+    if (!text) {
+      // 아직 안 올린 자료는 고등부 앱에 올라 있는 것으로 (있을 때만)
+      try {
+        const res = await fetch(`https://ilsanhigh.pages.dev/tov/${path}.json`, { cf: { cacheTtl: 3600 } });
+        if (res.ok && /json/.test(res.headers.get('content-type') || '')) text = await res.text();
+      } catch { /* 없으면 없는 대로 */ }
+    }
+    if (!text) return { status: 'ok', result: null };
+    try { return { status: 'ok', result: JSON.parse(text) }; } catch { return { status: 'ok', result: null }; }
+  }
   // 읽기 설정: 내 시작일(없으면 1월 1일부터) · 매일 알림 시각(한국 시각 6~23시, 없으면 끔)
   // 말씀 하이라이트: { '43:3:16': [색 0~3, 칠한 시각], … } 통째로 저장 (나중에 고친 쪽을 따름)
   if (api === 'rd_hl_get' || api === 'rd_hl_put') {

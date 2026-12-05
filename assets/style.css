@@ -1418,3 +1418,4 @@ html.is-locked, html.is-locked body { overflow: hidden; overscroll-behavior: non
 .tdic__item p { margin: 0; font-size: 15px; line-height: 1.7; color: var(--text-2); white-space: pre-line; }
 .vbar__dic { margin-left: auto; display: inline-flex; align-items: center; gap: 4px; height: 30px; padding: 0 10px; border: 1px solid var(--line-2); border-radius: 999px; background: var(--surface); font-size: 13px; font-weight: 600; color: var(--brand); }
 .vbar__dic .ic { width: 15px; height: 15px; }
+.btext .bsub small { font-size: .82em; font-weight: 500; color: var(--text-3); }

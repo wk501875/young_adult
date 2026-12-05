@@ -327,7 +327,7 @@
    * 화면 (UI)
    * ════════════════════════════════════════════════════════════ */
   const APP = C.appName || '일산교회 청년회';
-  const APP_VERSION = '12.06-d'; // 내 정보 맨 아래에 보임 (휴대폰이 새 버전을 받았는지 확인용)
+  const APP_VERSION = '12.06-e'; // 내 정보 맨 아래에 보임 (휴대폰이 새 버전을 받았는지 확인용)
   // 화면 밝기 (기본: 밝게)
   const darkMQ = window.matchMedia('(prefers-color-scheme: dark)');
   function applyTheme() {
@@ -3325,7 +3325,7 @@
       Object.entries(ch.tags || {}).forEach(([v, ws]) => { if (Array.isArray(ws) && ws.length) tovTags.set(`${b}:${c}:${Number(v)}`, ws); });
       (ch.headings || []).forEach((h) => {
         const p = $box.querySelector(`p[data-v="${b}:${c}:${Number(h.v)}"]`);
-        if (p && !p.previousElementSibling?.classList.contains('bsub')) p.insertAdjacentHTML('beforebegin', `<h5 class="bsub">${esc(h.text)}</h5>`);
+        if (p && !p.previousElementSibling?.classList.contains('bsub')) p.insertAdjacentHTML('beforebegin', `<h5 class="bsub">${esc(h.text)}${Array.isArray(h.refs) && h.refs.length ? ` <small>(${h.refs.map((x) => esc(x.text || "")).filter(Boolean).join(", ")})</small>` : ""}</h5>`);
       });
     }
     if (vsel.size) drawVbar();

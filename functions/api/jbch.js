@@ -207,13 +207,6 @@ async function reading(env, api, p, raw) {
       return { status: 'ok', result: data.length };
     }
     let text = await env.CAL.get(`tov:${path}`);
-    if (!text) {
-      // 아직 안 올린 자료는 고등부 앱에 올라 있는 것으로 (있을 때만)
-      try {
-        const res = await fetch(`https://ilsanhigh.pages.dev/tov/${path}.json`, { cf: { cacheTtl: 3600 } });
-        if (res.ok && /json/.test(res.headers.get('content-type') || '')) text = await res.text();
-      } catch { /* 없으면 없는 대로 */ }
-    }
     if (!text) return { status: 'ok', result: null };
     try { return { status: 'ok', result: JSON.parse(text) }; } catch { return { status: 'ok', result: null }; }
   }

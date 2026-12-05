@@ -327,7 +327,7 @@
    * 화면 (UI)
    * ════════════════════════════════════════════════════════════ */
   const APP = C.appName || '일산교회 청년회';
-  const APP_VERSION = '12.05-c'; // 내 정보 맨 아래에 보임 (휴대폰이 새 버전을 받았는지 확인용)
+  const APP_VERSION = '12.05-d'; // 내 정보 맨 아래에 보임 (휴대폰이 새 버전을 받았는지 확인용)
   // 화면 밝기 (기본: 밝게)
   const darkMQ = window.matchMedia('(prefers-color-scheme: dark)');
   function applyTheme() {
@@ -3113,12 +3113,11 @@
     g.fillStyle = th.text; g.textBaseline = 'top'; g.font = `500 ${size}px ${FONT}`;
     for (const l of lines) { if (l === null) { y += lh * 0.5; continue; } g.fillText(l, PAD, y + (lh - size) / 2); y += lh; }
     // 아래: 짧은 선 + 말씀 위치
-    g.fillStyle = th.line; g.fillRect(PAD, H - PAD - 110, 64, 6);
     g.fillStyle = th.ref; g.font = `700 44px ${FONT}`; g.textBaseline = 'alphabetic';
     const refLines = wrapLines(g, label, maxW).slice(0, 2);
-    refLines.forEach((l, i) => g.fillText(l, PAD, H - PAD - 30 + (i - refLines.length + 1) * 54));
-    g.fillStyle = th.sub; g.font = `500 26px ${FONT}`;
-    g.fillText('개역한글', PAD, H - PAD + 20);
+    g.fillStyle = th.line; g.fillRect(PAD, H - PAD - 70 - (refLines.length - 1) * 54, 64, 6);
+    g.fillStyle = th.ref;
+    refLines.forEach((l, i) => g.fillText(l, PAD, H - PAD + 10 + (i - refLines.length + 1) * 54));
     return { blob: await new Promise((ok) => c.toBlob(ok, 'image/png')), cut };
   }
   async function openVerseCard(keys) {

@@ -1376,3 +1376,10 @@ body.no-panel .main > * { max-width: 1040px; }
 .hlrow span { flex: 1; min-width: 0; }
 .hlrow .vdot { width: 14px; height: 14px; border-width: 0; box-shadow: none; cursor: inherit; }
 .hlrow .ic { width: 16px; height: 16px; color: var(--text-3); }
+.vcard { display: grid; place-items: center; margin-bottom: 12px; }
+.vcard__img { width: min(100%, 300px); aspect-ratio: 1080 / 1350; border-radius: 14px; overflow: hidden; box-shadow: 0 8px 24px rgba(15, 31, 61, .18); }
+.vcard__img img { display: block; width: 100%; height: 100%; }
+.vcard__themes { display: flex; justify-content: center; gap: 8px; margin-bottom: 4px; }
+.vcard__themes .chip { display: inline-flex; align-items: center; gap: 6px; }
+.vcard__themes .chip[aria-pressed="true"] { border-color: var(--brand); color: var(--brand); }
+.vcard__sw { width: 14px; height: 14px; border-radius: 50%; box-shadow: 0 0 0 1px var(--line-2); }

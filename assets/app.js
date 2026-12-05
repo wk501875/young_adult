@@ -327,7 +327,7 @@
    * 화면 (UI)
    * ════════════════════════════════════════════════════════════ */
   const APP = C.appName || '일산교회 청년회';
-  const APP_VERSION = '12.05-a'; // 내 정보 맨 아래에 보임 (휴대폰이 새 버전을 받았는지 확인용)
+  const APP_VERSION = '12.05-b'; // 내 정보 맨 아래에 보임 (휴대폰이 새 버전을 받았는지 확인용)
   // 화면 밝기 (기본: 밝게)
   const darkMQ = window.matchMedia('(prefers-color-scheme: dark)');
   function applyTheme() {
@@ -3052,6 +3052,116 @@
     const body = list.length === 1 ? list[0].text : groups.map((g) => g.vs.map((x) => `${x.v} ${x.text}`).join('\n')).join('\n\n');
     return `${body}\n\n(${label})`;
   }
+  /* 말씀 이미지 카드: 고른 절을 세로 사진(1080×1350)으로 그려 카톡 등으로 공유하거나 저장 */
+  const CARD_THEMES = [
+    { key: 'blue', name: '파랑', bg: '#1E4993', text: '#FFFFFF', sub: 'rgba(255,255,255,.72)', ref: '#F9DFEE', line: '#BAC556' },
+    { key: 'light', name: '연회색', bg: '#F3F3F3', text: '#16213E', sub: '#5B6478', ref: '#1E4993', line: '#BAC556' },
+    { key: 'pink', name: '분홍', bg: '#F9DFEE', text: '#1E2A4A', sub: '#6B5A66', ref: '#1E4993', line: '#1E4993' },
+  ];
+  let cardTheme = store.get('cardTheme', 'blue');
+  let markImg = null;
+  const loadMark = () => markImg || (markImg = new Promise((ok) => { const im = new Image(); im.onload = () => ok(im); im.onerror = () => ok(null); im.src = '/assets/church-mark.png'; }));
+  // 한국어 줄 바꿈: 띄어쓰기 단위로, 한 단어가 너무 길면 글자 단위로
+  function wrapLines(g, text, maxW) {
+    const out = [];
+    let line = '';
+    for (const word of text.split(/\s+/).filter(Boolean)) {
+      const tryLine = line ? `${line} ${word}` : word;
+      if (g.measureText(tryLine).width <= maxW) { line = tryLine; continue; }
+      if (line) out.push(line);
+      if (g.measureText(word).width <= maxW) { line = word; continue; }
+      line = '';
+      for (const ch of word) { if (g.measureText(line + ch).width > maxW) { out.push(line); line = ch; } else line += ch; }
+    }
+    if (line) out.push(line);
+    return out;
+  }
+  async function drawVerseCard(keys, themeKey) {
+    const th = CARD_THEMES.find((t) => t.key === themeKey) || CARD_THEMES[0];
+    const list = keys.map((k) => verseInfo.get(k)).filter(Boolean).sort((a, b) => a.b - b.b || a.c - b.c || a.v - b.v);
+    const { label } = refOf(list);
+    const W = 1080, H = 1350, PAD = 110;
+    const c = document.createElement('canvas'); c.width = W; c.height = H;
+    const g = c.getContext('2d');
+    const FONT = getComputedStyle(document.body).getPropertyValue('--font') || 'sans-serif';
+    try { await Promise.all([document.fonts.load(`500 40px ${FONT}`), document.fonts.load(`700 40px ${FONT}`)]); } catch { /* 기본 글꼴로 */ }
+    g.fillStyle = th.bg; g.fillRect(0, 0, W, H);
+    // 위: 교회 그림 + 이름
+    const mark = await loadMark();
+    let x = PAD;
+    if (mark) { const mh = 54, mw = mark.width * (mh / mark.height); g.drawImage(mark, PAD, PAD - 6, mw, mh); x += mw + 18; }
+    g.fillStyle = th.sub; g.font = `600 30px ${FONT}`; g.textBaseline = 'middle';
+    g.fillText('일산교회 청년회', x, PAD + 21);
+    // 가운데: 말씀 (들어갈 때까지 글자를 줄임)
+    const many = list.length > 1;
+    const paras = list.map((v) => (many ? `${v.v} ${v.text}` : v.text));
+    const top = PAD + 130, bottom = H - PAD - 170, maxW = W - PAD * 2;
+    let size = 62, lines = [], lh = 0;
+    for (; size >= 28; size -= 2) {
+      g.font = `500 ${size}px ${FONT}`;
+      lh = size * 1.62;
+      lines = [];
+      paras.forEach((p, i) => { if (i) lines.push(null); lines.push(...wrapLines(g, p, maxW)); });
+      const h = lines.reduce((s, l) => s + (l === null ? lh * 0.5 : lh), 0);
+      if (h <= bottom - top) break;
+    }
+    const totalH = lines.reduce((s, l) => s + (l === null ? lh * 0.5 : lh), 0);
+    let cut = false;
+    while (lines.length && lines.reduce((s, l) => s + (l === null ? lh * 0.5 : lh), 0) > bottom - top) { lines.pop(); cut = true; }
+    if (cut && lines.length) lines[lines.length - 1] = `${String(lines[lines.length - 1]).replace(/.$/, '')}…`;
+    let y = top + Math.max(0, (bottom - top - Math.min(totalH, bottom - top)) / 2);
+    g.fillStyle = th.text; g.textBaseline = 'top'; g.font = `500 ${size}px ${FONT}`;
+    for (const l of lines) { if (l === null) { y += lh * 0.5; continue; } g.fillText(l, PAD, y + (lh - size) / 2); y += lh; }
+    // 아래: 짧은 선 + 말씀 위치
+    g.fillStyle = th.line; g.fillRect(PAD, H - PAD - 110, 64, 6);
+    g.fillStyle = th.ref; g.font = `700 44px ${FONT}`; g.textBaseline = 'alphabetic';
+    const refLines = wrapLines(g, label, maxW).slice(0, 2);
+    refLines.forEach((l, i) => g.fillText(l, PAD, H - PAD - 30 + (i - refLines.length + 1) * 54));
+    g.fillStyle = th.sub; g.font = `500 26px ${FONT}`;
+    g.fillText('개역한글', PAD, H - PAD + 20);
+    return { blob: await new Promise((ok) => c.toBlob(ok, 'image/png')), cut };
+  }
+  async function openVerseCard(keys) {
+    if (keys.length > 12) toast('절이 많으면 글자가 작아져요. 12절 이하가 보기 좋아요');
+    const sh = openSheet({
+      title: '말씀 이미지',
+      body: `<div class="vcard"><div class="vcard__img" id="vcImg"><span class="sk" style="display:block;width:100%;height:100%"></span></div></div>
+        <div class="vcard__themes" role="group" aria-label="배경색">${CARD_THEMES.map((t) => `<button type="button" class="chip" data-th="${t.key}" aria-pressed="${t.key === cardTheme}"><i class="vcard__sw" style="background:${t.bg}"></i>${t.name}</button>`).join('')}</div>
+        <p class="hint" id="vcHint" hidden>말씀이 길어서 끝부분이 잘렸어요. 절을 조금 줄여 주세요</p>`,
+      actions: [{ label: '사진으로 저장', value: 'save' }, { label: '공유하기', value: 'share', kind: 'primary', icon: 'share' }],
+    });
+    let cur = null, url = '';
+    const render = async () => {
+      const box = sh.el.querySelector('#vcImg');
+      cur = await drawVerseCard(keys, cardTheme);
+      if (url) URL.revokeObjectURL(url);
+      url = URL.createObjectURL(cur.blob);
+      box.innerHTML = `<img src="${url}" alt="말씀 이미지 미리보기">`;
+      sh.el.querySelector('#vcHint').hidden = !cur.cut;
+    };
+    sh.el.querySelector('.vcard__themes').onclick = (e) => {
+      const b = e.target.closest('[data-th]');
+      if (!b) return;
+      cardTheme = b.dataset.th; store.set('cardTheme', cardTheme);
+      sh.el.querySelectorAll('[data-th]').forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
+      render();
+    };
+    await render();
+    const act = await sh.result;
+    if (!act || !cur) { if (url) setTimeout(() => URL.revokeObjectURL(url), 1000); return; }
+    const name = `말씀_${refOf(keys.map((k) => verseInfo.get(k)).filter(Boolean)).label.replace(/[\s:;,–]+/g, '_')}.png`;
+    const file = new File([cur.blob], name, { type: 'image/png' });
+    if (act === 'share' && navigator.canShare?.({ files: [file] })) {
+      try { await navigator.share({ files: [file] }); clearVsel(); } catch (err) { if (err?.name !== 'AbortError') toast('공유하지 못했어요. 사진으로 저장해서 보내 주세요', { tone: 'error' }); }
+    } else {
+      const a = document.createElement('a');
+      a.href = url; a.download = name; document.body.appendChild(a); a.click(); a.remove();
+      toast(act === 'share' ? '이 기기에선 바로 공유가 안 돼서 사진으로 저장했어요. 카톡에서 사진으로 보내 주세요' : '사진으로 저장했어요');
+      clearVsel();
+    }
+    setTimeout(() => URL.revokeObjectURL(url), 5000);
+  }
+
   // 내 현황: 하이라이트한 말씀 (장마다 묶어 최근 칠한 순으로 30개)
   function hlListHtml() {
     const m = hlMap(), byCh = new Map();
@@ -3091,8 +3201,8 @@
       <div class="vbar__top"><b>${esc(label)}</b><button type="button" class="vbar__x" data-act="clear" aria-label="고르기 취소">${icon('x')}</button></div>
       <div class="vbar__row">
         <div class="vbar__colors">${HL_NAMES.map((n, i) => `<button type="button" class="vdot hl${i}" data-hl="${i}" aria-label="${n}으로 칠하기"></button>`).join('')}${anyHl ? `<button type="button" class="vdot vdot--off" data-hl="-1" aria-label="하이라이트 지우기">${icon('x')}</button>` : ''}</div>
-        <button type="button" class="btn btn--sm" data-act="copy">${icon('copy')}복사</button>
-        <button type="button" class="btn btn--primary btn--sm" data-act="share">${icon('share')}공유</button>
+        <button type="button" class="btn btn--sm" data-act="copy">${icon('copy')}글 복사</button>
+        <button type="button" class="btn btn--primary btn--sm" data-act="share">${icon('image')}이미지 공유</button>
       </div>`;
     el.hidden = false; document.body.classList.add('has-vbar');
   }
@@ -3115,11 +3225,8 @@
     }
     if (!a) return;
     if (a.dataset.act === 'clear') return clearVsel();
+    if (a.dataset.act === 'share') return openVerseCard(keys);
     const text = shareText(keys);
-    if (a.dataset.act === 'share' && navigator.share) {
-      try { await navigator.share({ text }); clearVsel(); } catch (err) { if (err?.name !== 'AbortError') toast('공유하지 못했어요. 복사해서 붙여넣어 주세요', { tone: 'error' }); }
-      return;
-    }
     let ok = false;
     try { await navigator.clipboard.writeText(text); ok = true; } catch { /* 아래 안내 */ }
     toast(ok ? '복사했어요. 카톡방에 붙여넣으세요' : '복사하지 못했어요', ok ? {} : { tone: 'error' });

@@ -1387,3 +1387,35 @@ body.no-panel .main > * { max-width: 1040px; }
 html.is-locked, html.is-locked body { overflow: hidden; overscroll-behavior: none; }
 .sheet { overscroll-behavior: contain; }
 .sheet-backdrop { touch-action: none; }
+/* 토브성경 자료: 소제목 · 단추 줄 · 설교 목록 · 책 소개 · 성경사전 */
+.btext .bsub { margin: 18px 0 6px; font-size: calc(var(--bfs, 17px) * .88); font-weight: 700; color: var(--brand); letter-spacing: 0; }
+.btext .bsub:first-child { margin-top: 2px; }
+.tovrow { display: flex; flex-wrap: wrap; gap: 8px; margin: 14px 0 4px; }
+.tovrow:empty { display: none; }
+.tovx { display: inline-flex; align-items: center; gap: 6px; height: 34px; padding: 0 12px; font-size: 13.5px; }
+.tovx .ic { width: 16px; height: 16px; }
+.tsms { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
+.tsm { display: flex; align-items: center; gap: 8px; }
+.tsm > a:first-child, .tsm > div { flex: 1; min-width: 0; display: flex; align-items: center; gap: 12px; color: inherit; text-decoration: none; }
+.tsm img, .tsm__ic { flex: none; width: 112px; aspect-ratio: 16 / 9; border-radius: 10px; object-fit: cover; background: var(--line); }
+.tsm__ic { display: grid; place-items: center; color: var(--text-3); }
+.tsm__t { min-width: 0; display: grid; gap: 3px; }
+.tsm__t b { font-size: 14.5px; font-weight: 600; line-height: 1.35; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.tsm__t small { font-size: 12.5px; color: var(--text-3); }
+.tsm__au { flex: none; display: inline-flex; align-items: center; gap: 4px; padding: 6px 10px; border-radius: 999px; border: 1px solid var(--line-2); font-size: 12.5px; color: var(--text-2); text-decoration: none; }
+.tsm__au .ic { width: 14px; height: 14px; }
+.tbook__meta { margin: 0 0 6px; font-size: 13.5px; color: var(--text-3); }
+.tguide__h { margin: 18px 0 6px; font-size: 15.5px; font-weight: 700; }
+.tguide { margin: 0; font-size: 15px; line-height: 1.7; color: var(--text-2); white-space: pre-line; }
+.tdic__q { width: 100%; margin-bottom: 12px; }
+.tdic__hint { margin: 4px 0 10px; font-size: 13.5px; color: var(--text-3); }
+.tdic__words { display: flex; flex-wrap: wrap; gap: 8px; }
+.tdic__words .chip { height: 34px; }
+.tdic__back { margin-bottom: 6px; }
+.tdic__item + .tdic__item { margin-top: 18px; padding-top: 16px; border-top: 1px solid var(--line); }
+.tdic__item h3 { margin: 0 0 6px; font-size: 17px; font-weight: 700; }
+.tdic__item h3 small { font-size: 13px; font-weight: 500; color: var(--text-3); }
+.tdic__item p { margin: 0; font-size: 15px; line-height: 1.7; color: var(--text-2); white-space: pre-line; }
+.vbar__dic { margin-left: auto; display: inline-flex; align-items: center; gap: 4px; height: 30px; padding: 0 10px; border: 1px solid var(--line-2); border-radius: 999px; background: var(--surface); font-size: 13px; font-weight: 600; color: var(--brand); }
+.vbar__dic .ic { width: 15px; height: 15px; }
+.btext .bsub small { font-size: .82em; font-weight: 500; color: var(--text-3); }

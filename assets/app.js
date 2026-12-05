@@ -327,7 +327,7 @@
    * 화면 (UI)
    * ════════════════════════════════════════════════════════════ */
   const APP = C.appName || '일산교회 청년회';
-  const APP_VERSION = '12.04-b'; // 내 정보 맨 아래에 보임 (휴대폰이 새 버전을 받았는지 확인용)
+  const APP_VERSION = '12.05-a'; // 내 정보 맨 아래에 보임 (휴대폰이 새 버전을 받았는지 확인용)
   // 화면 밝기 (기본: 밝게)
   const darkMQ = window.matchMedia('(prefers-color-scheme: dark)');
   function applyTheme() {
@@ -356,6 +356,7 @@
     msg: '<path d="M20.5 12a8.5 8.5 0 0 1-12.3 7.6L3.5 21l1.4-4.6A8.5 8.5 0 1 1 20.5 12z"/>',
     image: '<rect x="3" y="4.5" width="18" height="15" rx="3"/><circle cx="8.8" cy="10" r="1.8"/><path d="m21 15.5-4.8-4.8L7 19.5"/>',
     calendar: '<rect x="3.5" y="5" width="17" height="15.5" rx="3"/><path d="M3.5 10h17M8 3v4M16 3v4"/>',
+    share: '<circle cx="18" cy="5.5" r="2.5"/><circle cx="6" cy="12" r="2.5"/><circle cx="18" cy="18.5" r="2.5"/><path d="m8.2 10.8 7.6-4.1M8.2 13.2l7.6 4.1"/>',
     copy: '<rect x="8.5" y="8.5" width="12" height="12" rx="2.5"/><path d="M15.5 8.5V6a2.5 2.5 0 0 0-2.5-2.5H6A2.5 2.5 0 0 0 3.5 6v7A2.5 2.5 0 0 0 6 15.5h2.5"/>',
     external: '<path d="M14 4h6v6"/><path d="M20 4 10.5 13.5"/><path d="M18.5 14v4a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V7.5a2 2 0 0 1 2-2h4"/>',
     logout: '<path d="M15 4h3a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-3"/><path d="m10 16.5-4.5-4.5L10 7.5"/><path d="M5.5 12H16"/>',
@@ -2984,6 +2985,154 @@
     store.set('bfs', bfs); applyBfs();
     document.querySelectorAll('.bfs').forEach((g) => { g.children[0].disabled = bfs === 0; g.children[1].disabled = bfs === BFS.length - 1; });
   });
+
+  /* ── 말씀 고르기 · 하이라이트 · 카톡 공유 ──
+   * 본문에서 절을 누르면 골라지고(여러 절 가능), 아래 막대에서 색칠하기 · 공유 · 복사.
+   * 하이라이트는 계정에 저장 (기기에 먼저, 잠깐 뒤 통째로 서버에 — 나중에 고친 쪽을 따름) */
+  const HL_NAMES = ['노랑', '분홍', '파랑', '연두'];
+  const verseInfo = new Map(); // 'b:c:v' → { b, c, v, text, name }
+  const vkey = (v) => `${Number(v.book)}:${Number(v.chapter)}:${Number(v.paragraph)}`;
+  const hl = { for: null, map: {}, t: 0, dirty: false, loaded: false, timer: 0, busy: false, again: false };
+  const hlKey = () => `hl:${String(auth.me?.userid || '').toLowerCase()}`;
+  function hlMap() {
+    if (hl.for !== hlKey()) { const s = store.get(hlKey(), null); Object.assign(hl, { for: hlKey(), map: s?.map || {}, t: s?.t || 0, dirty: !!s?.dirty, loaded: false }); }
+    return hl.map;
+  }
+  const hlKeep = () => store.set(hl.for, { map: hl.map, t: hl.t, dirty: hl.dirty });
+  async function hlFlush() {
+    clearTimeout(hl.timer);
+    if (!hl.dirty) return;
+    if (hl.busy) { hl.again = true; return; }
+    hl.busy = true;
+    const sent = hl.t;
+    const r = await callApi('rd_hl_put', { map: hl.map, t: sent });
+    hl.busy = false;
+    if (r.status === 'ok' && hl.t === sent) { hl.dirty = false; hlKeep(); }
+    if (hl.again) { hl.again = false; hl.timer = setTimeout(hlFlush, 400); }
+  }
+  async function hlPull() {
+    hlMap();
+    const r = await callApi('rd_hl_get');
+    if (r.status !== 'ok') return;
+    const st = Number(r.t) || 0;
+    if (hl.dirty && st <= hl.t) hlFlush();
+    else if (st >= hl.t) { hl.map = r.result || {}; hl.t = st; hl.dirty = false; hlKeep(); paintHl(); }
+    hl.loaded = true;
+  }
+  document.addEventListener('visibilitychange', () => { if (document.hidden) hlFlush(); });
+  // 절 한 줄 (본문 그리는 곳 모두 이걸 씀)
+  function verseHtml(v) {
+    const k = vkey(v), h = hlMap()[k];
+    verseInfo.set(k, { b: Number(v.book), c: Number(v.chapter), v: Number(v.paragraph), text: String(v.sentence || '').trim(), name: v.bookname || BOOKS[Number(v.book)]?.[0] || '' });
+    return `<p data-v="${k}"${h ? ` class="hl${h[0]}"` : ''}><sup>${esc(v.paragraph)}</sup>${esc(v.sentence)}</p>`;
+  }
+  function paintHl() {
+    const m = hlMap();
+    document.querySelectorAll('.btext p[data-v]').forEach((p) => {
+      [0, 1, 2, 3].forEach((i) => p.classList.toggle(`hl${i}`, m[p.dataset.v]?.[0] === i));
+    });
+  }
+  // 고른 절 → "요한복음 3:16–17" 같은 이름표와 공유할 글
+  function refOf(list) {
+    const groups = [];
+    for (const x of list) {
+      const g = groups[groups.length - 1];
+      if (g && g.b === x.b && g.c === x.c) g.vs.push(x); else groups.push({ b: x.b, c: x.c, name: x.name, vs: [x] });
+    }
+    const runs = (nums) => {
+      const out = [];
+      for (const n of nums) { const r = out[out.length - 1]; if (r && n === r[1] + 1) r[1] = n; else out.push([n, n]); }
+      return out.map(([a, z]) => (a === z ? `${a}` : `${a}–${z}`)).join(', ');
+    };
+    return { groups, label: groups.map((g, i) => `${i && groups[i - 1].b === g.b ? '' : `${g.name} `}${g.c}:${runs(g.vs.map((x) => x.v))}`).join('; ') };
+  }
+  function shareText(keys) {
+    const list = keys.map((k) => verseInfo.get(k)).filter(Boolean).sort((a, b) => a.b - b.b || a.c - b.c || a.v - b.v);
+    const { groups, label } = refOf(list);
+    const body = list.length === 1 ? list[0].text : groups.map((g) => g.vs.map((x) => `${x.v} ${x.text}`).join('\n')).join('\n\n');
+    return `${body}\n\n(${label})`;
+  }
+  // 내 현황: 하이라이트한 말씀 (장마다 묶어 최근 칠한 순으로 30개)
+  function hlListHtml() {
+    const m = hlMap(), byCh = new Map();
+    for (const [k, [col, t]] of Object.entries(m)) {
+      const [b, c, v] = k.split(':').map(Number);
+      const g = byCh.get(`${b}:${c}`) || { b, c, t: 0, col, vs: [] };
+      g.vs.push({ b, c, v, name: BOOKS[b]?.[0] || '' });
+      if (t >= g.t) { g.t = t; g.col = col; }
+      byCh.set(`${b}:${c}`, g);
+    }
+    const list = [...byCh.values()].sort((a, z) => z.t - a.t).slice(0, 30);
+    return `<section class="card bheat">
+      <div class="bheat__head"><h2>하이라이트한 말씀</h2><small>${Object.keys(m).length}절</small></div>
+      ${list.length ? `<div class="hllist" id="hlList">${list.map((g) => `<button type="button" class="hlrow" data-go="${g.b}:${g.c}"><i class="vdot hl${g.col}" aria-hidden="true"></i><span>${esc(refOf(g.vs.sort((a, z) => a.v - z.v)).label)}</span>${icon('right')}</button>`).join('')}</div>`
+        : '<p class="hint">본문에서 절을 누르면 색칠하거나 카톡으로 보낼 수 있어요</p>'}
+    </section>`;
+  }
+  const vsel = new Set();
+  function vbarEl() {
+    let el = document.getElementById('vbar');
+    if (!el) {
+      el = document.createElement('div');
+      el.id = 'vbar'; el.className = 'vbar'; el.hidden = true;
+      el.setAttribute('role', 'toolbar'); el.setAttribute('aria-label', '고른 말씀');
+      document.body.appendChild(el);
+      el.addEventListener('click', onVbar);
+    }
+    return el;
+  }
+  function drawVbar() {
+    const el = vbarEl();
+    [...vsel].forEach((k) => { if (!document.querySelector(`.btext p[data-v="${k}"]`)) vsel.delete(k); }); // 화면에서 사라진 절은 빼기
+    if (!vsel.size) { el.hidden = true; document.body.classList.remove('has-vbar'); return; }
+    const m = hlMap(), anyHl = [...vsel].some((k) => m[k]);
+    const { label } = refOf([...vsel].map((k) => verseInfo.get(k)).filter(Boolean).sort((a, b) => a.b - b.b || a.c - b.c || a.v - b.v));
+    el.innerHTML = `
+      <div class="vbar__top"><b>${esc(label)}</b><button type="button" class="vbar__x" data-act="clear" aria-label="고르기 취소">${icon('x')}</button></div>
+      <div class="vbar__row">
+        <div class="vbar__colors">${HL_NAMES.map((n, i) => `<button type="button" class="vdot hl${i}" data-hl="${i}" aria-label="${n}으로 칠하기"></button>`).join('')}${anyHl ? `<button type="button" class="vdot vdot--off" data-hl="-1" aria-label="하이라이트 지우기">${icon('x')}</button>` : ''}</div>
+        <button type="button" class="btn btn--sm" data-act="copy">${icon('copy')}복사</button>
+        <button type="button" class="btn btn--primary btn--sm" data-act="share">${icon('share')}공유</button>
+      </div>`;
+    el.hidden = false; document.body.classList.add('has-vbar');
+  }
+  function clearVsel() {
+    vsel.clear();
+    document.querySelectorAll('.btext p.is-sel').forEach((p) => p.classList.remove('is-sel'));
+    drawVbar();
+  }
+  async function onVbar(e) {
+    const c = e.target.closest('[data-hl]'), a = e.target.closest('[data-act]');
+    const keys = [...vsel];
+    if (c) {
+      const i = Number(c.dataset.hl), m = hlMap(), now = Date.now();
+      keys.forEach((k) => { if (i < 0) delete m[k]; else m[k] = [i, now]; });
+      hl.t = Math.max(now, hl.t + 1); hl.dirty = true; hlKeep();
+      clearTimeout(hl.timer); hl.timer = setTimeout(hlFlush, 400);
+      paintHl(); clearVsel();
+      toast(i < 0 ? '하이라이트를 지웠어요' : `${HL_NAMES[i]}으로 칠했어요`);
+      return;
+    }
+    if (!a) return;
+    if (a.dataset.act === 'clear') return clearVsel();
+    const text = shareText(keys);
+    if (a.dataset.act === 'share' && navigator.share) {
+      try { await navigator.share({ text }); clearVsel(); } catch (err) { if (err?.name !== 'AbortError') toast('공유하지 못했어요. 복사해서 붙여넣어 주세요', { tone: 'error' }); }
+      return;
+    }
+    let ok = false;
+    try { await navigator.clipboard.writeText(text); ok = true; } catch { /* 아래 안내 */ }
+    toast(ok ? '복사했어요. 카톡방에 붙여넣으세요' : '복사하지 못했어요', ok ? {} : { tone: 'error' });
+    if (ok) clearVsel();
+  }
+  document.addEventListener('click', (e) => {
+    const p = e.target.closest('.btext p[data-v]');
+    if (!p || window.getSelection()?.toString()) return; // 글자를 길게 눌러 고르는 중이면 그대로
+    const k = p.dataset.v;
+    if (vsel.has(k)) { vsel.delete(k); p.classList.remove('is-sel'); } else { vsel.add(k); p.classList.add('is-sel'); }
+    drawVbar();
+  });
+  window.addEventListener('hashchange', () => { if (vsel.size) clearVsel(); });
   let bibleDate = null;
   // 성경읽기 안의 세 칸: 맥체인(오늘 범위) · 성경 읽기(자유롭게) · 내 현황
   let bibleTab = store.get('bibleTab', 'plan');
@@ -3035,6 +3184,7 @@
     if (!rf().loaded) loadRf().then(() => { if (bibleTab === 'read' && !readPos && !readPick && location.hash.startsWith('#/bible')) viewBibleRead(); });
   }
   async function viewChapter(b, c) {
+    clearVsel();
     readPos = { b, c }; store.set('readPos', readPos);
     const unit = b === 19 ? '편' : '장';
     const hasPrev = b > 1 || c > 1, hasNext = b < 66 || c < CHAPS[b];
@@ -3045,6 +3195,7 @@
           ${bfsCtl()}
         </div>
         <button type="button" class="bchapter__title" id="bPickBook" aria-label="${esc(BOOKS[b][0])} 다른 ${unit} 고르기"><b>${esc(BOOKS[b][0])} ${c}${unit}</b>${icon('right', 'bchapter__ic')}</button>
+        <p class="bhint">절을 누르면 색칠하거나 카톡으로 보낼 수 있어요</p>
         <div class="btext" id="bChapText"><span class="sk sk-line"></span><span class="sk sk-line"></span><span class="sk sk-line" style="width:70%"></span></div>
         <button type="button" class="btn btn--primary bread__done" id="bChapDone">${icon('check')}다 읽었어요</button>
         <div class="bchapter__nav">
@@ -3078,7 +3229,7 @@
     const verses = await loadPassage(`${b} ${c}`);
     const $t = document.getElementById('bChapText');
     if (!$t || readPos?.b !== b || readPos?.c !== c) return;
-    $t.innerHTML = verses.length ? verses.map((v) => `<p><sup>${esc(v.paragraph)}</sup>${esc(v.sentence)}</p>`).join('')
+    $t.innerHTML = verses.length ? verses.map(verseHtml).join('')
       : `<p class="inline-error">${icon('alert')}본문을 불러오지 못했어요. 잠시 뒤 다시 열어 주세요</p>`;
   }
 
@@ -3141,7 +3292,8 @@
         <section class="card bheat">
           <div class="bheat__head"><h2>성경 통독 (자유롭게 읽기)</h2><small>${chapRead} / 1189장 · ${Math.round((chapRead / 1189) * 100)}%</small></div>
           ${group('구약', 1, 39)}${group('신약', 40, 66)}
-        </section>`;
+        </section>
+        ${hlListHtml()}`;
       document.getElementById('hPrev').onclick = () => { statsBack++; viewBibleStats(); };
       document.getElementById('hNext').onclick = () => { statsBack = Math.max(0, statsBack - 1); viewBibleStats(); };
       document.getElementById('hmonths').onclick = (e) => {
@@ -3152,6 +3304,13 @@
         bibleTab = 'plan'; store.set('bibleTab', 'plan'); window.scrollTo(0, 0); viewBible();
       };
       document.querySelectorAll('.bgroup').forEach((g) => { g.ontoggle = () => store.set(`bgrp:${g.dataset.g}`, g.open); });
+      document.getElementById('hlList')?.addEventListener('click', (e) => {
+        const r = e.target.closest('[data-go]');
+        if (!r) return;
+        const [b, c] = r.dataset.go.split(':').map(Number);
+        readPick = null; readPos = { b, c }; store.set('readPos', readPos);
+        bibleTab = 'read'; store.set('bibleTab', 'read'); window.scrollTo(0, 0); viewBible();
+      });
       document.querySelectorAll('.bprog').forEach((el) => { el.onclick = (e) => {
         const r = e.target.closest('[data-book]');
         if (!r) return;
@@ -3161,11 +3320,13 @@
     };
     draw();
     const key = p.key;
-    await Promise.all([box.pull('rd_get', { year: key, date: ymd(today) }), loadRf(), key !== now.key ? rdBoxFor(now.key).pull('rd_get', { year: now.key, date: ymd(today) }) : null]);
+    await Promise.all([box.pull('rd_get', { year: key, date: ymd(today) }), loadRf(), hlPull(), key !== now.key ? rdBoxFor(now.key).pull('rd_get', { year: now.key, date: ymd(today) }) : null]);
     if (bibleTab === "stats" && location.hash.startsWith("#/bible") && document.getElementById("hmonths") && tok === statsTok) draw();
   }
 
   async function viewBible() {
+    clearVsel();
+    if (!hl.loaded || hl.for !== hlKey()) hlPull();
     if (bibleTab === 'read') return viewBibleRead();
     if (bibleTab === 'stats') return viewBibleStats();
     const today = new Date();
@@ -3311,11 +3472,11 @@
       $b.dataset.loaded = '1';
       let lastCh = 0;
       const multi = new Set(verses.map((v) => `${v.book}:${v.chapter}`)).size > 1;
-      $b.innerHTML = `<div class="btext">${verses.map((v) => {
+      $b.innerHTML = `<p class="bhint">절을 누르면 색칠하거나 카톡으로 보낼 수 있어요</p><div class="btext">${verses.map((v) => {
         const ch = `${v.book}:${v.chapter}`;
         const h = multi && ch !== lastCh ? `<h4>${esc(v.bookname || '')} ${esc(v.chapter)}${Number(v.book) === 19 ? '편' : '장'}</h4>` : '';
         lastCh = ch;
-        return `${h}<p><sup>${esc(v.paragraph)}</sup>${esc(v.sentence)}</p>`;
+        return `${h}${verseHtml(v)}`;
       }).join('')}</div>
         <button type="button" class="btn btn--primary bread__done" data-done="${i}">${icon('check')}${isMarked(day, i) ? '읽었어요' : '다 읽었어요'}</button>`;
     };

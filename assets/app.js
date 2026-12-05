@@ -327,7 +327,7 @@
    * 화면 (UI)
    * ════════════════════════════════════════════════════════════ */
   const APP = C.appName || '일산교회 청년회';
-  const APP_VERSION = '12.05-d'; // 내 정보 맨 아래에 보임 (휴대폰이 새 버전을 받았는지 확인용)
+  const APP_VERSION = '12.05-e'; // 내 정보 맨 아래에 보임 (휴대폰이 새 버전을 받았는지 확인용)
   // 화면 밝기 (기본: 밝게)
   const darkMQ = window.matchMedia('(prefers-color-scheme: dark)');
   function applyTheme() {
@@ -473,14 +473,25 @@
   }
 
   /* ─── 모달 / 바텀시트 (휴대폰에선 아래에서 올라오고, 컴퓨터에선 가운데) ─── */
-  function openSheet({ title = '', body = '', actions = [], dismissable = true } = {}) {
+  /* 뒤로가기로 닫히는 창: 열 때 기록을 하나 올려 두고, 뒤로가기를 누르면 화면 이동 대신 창만 닫음 */
+  const backSheets = [];
+  let sheetPopSkip = 0;
+  window.addEventListener('popstate', (e) => {
+    if (sheetPopSkip > 0) { sheetPopSkip--; e.stopImmediatePropagation(); return; }
+    const top = backSheets.pop();
+    if (!top) return;
+    e.stopImmediatePropagation();
+    top(null, true);
+  });
+  function openSheet({ title = '', body = '', actions = [], dismissable = true, backClose = false } = {}) {
     const layer = document.getElementById('layer');
     const el = document.createElement('div');
     el.className = 'sheet-wrap';
     el.innerHTML = `
       <div class="sheet-backdrop"></div>
-      <div class="sheet" role="dialog" aria-modal="true" aria-label="${esc(title)}">
+      <div class="sheet${dismissable ? ' has-x' : ''}" role="dialog" aria-modal="true" aria-label="${esc(title)}">
         <div class="sheet__grip" aria-hidden="true"></div>
+        ${dismissable ? `<button type="button" class="sheet__x" aria-label="닫기">${icon('x')}</button>` : ''}
         ${title ? `<h2 class="sheet__title">${esc(title)}</h2>` : ''}
         <div class="sheet__body">${body}</div>
         ${actions.length ? `<div class="sheet__actions">${actions.map((a, i) => `<button type="button" class="btn ${a.kind === 'primary' ? 'btn--primary' : a.kind === 'danger' ? 'btn--danger' : ''}" data-i="${i}">${a.icon ? icon(a.icon) : ''}${esc(a.label)}</button>`).join('')}</div>` : ''}
@@ -489,8 +500,16 @@
     const prevFocus = document.activeElement;
     let resolve;
     const result = new Promise((r) => { resolve = r; });
-    const close = (v = null) => {
-      if (!el.isConnected) return;
+    let closed = false;
+    const close = (v = null, fromPop = false) => {
+      if (closed || !el.isConnected) return;
+      closed = true;
+      if (backClose && !fromPop) {
+        const i = backSheets.indexOf(close);
+        if (i >= 0) backSheets.splice(i, 1);
+        // 버튼으로 닫았으면 올려 둔 기록을 걷어 냄 (이 뒤로가기는 화면 이동에 안 씀)
+        if ((history.state || {}).yaSheet) { sheetPopSkip++; history.back(); }
+      }
       el.classList.remove('open');
       document.removeEventListener('keydown', onKey);
       setTimeout(() => el.remove(), reduceMotion() ? 0 : 200);
@@ -499,7 +518,11 @@
     };
     const onKey = (e) => { if (e.key === 'Escape' && dismissable) close(null); };
     document.addEventListener('keydown', onKey);
-    if (dismissable) el.querySelector('.sheet-backdrop').onclick = () => close(null);
+    if (dismissable) {
+      el.querySelector('.sheet-backdrop').onclick = () => close(null);
+      el.querySelector('.sheet__x').onclick = () => close(null);
+    }
+    if (backClose) { history.pushState({ yaSheet: 1 }, '', location.hash || '#/'); backSheets.push(close); }
     el.querySelectorAll('[data-i]').forEach((b) => { b.onclick = () => close(actions[Number(b.dataset.i)].value); });
     requestAnimationFrame(() => {
       el.classList.add('open');
@@ -3123,7 +3146,7 @@
   async function openVerseCard(keys) {
     if (keys.length > 12) toast('절이 많으면 글자가 작아져요. 12절 이하가 보기 좋아요');
     const sh = openSheet({
-      title: '말씀 이미지',
+      title: '말씀 이미지', backClose: true,
       body: `<div class="vcard"><div class="vcard__img" id="vcImg"><span class="sk" style="display:block;width:100%;height:100%"></span></div></div>
         <div class="vcard__themes" role="group" aria-label="배경색">${CARD_THEMES.map((t) => `<button type="button" class="chip" data-th="${t.key}" aria-pressed="${t.key === cardTheme}"><i class="vcard__sw" style="background:${t.bg}"></i>${t.name}</button>`).join('')}</div>
         <p class="hint" id="vcHint" hidden>말씀이 길어서 끝부분이 잘렸어요. 절을 조금 줄여 주세요</p>`,

@@ -327,7 +327,7 @@
    * 화면 (UI)
    * ════════════════════════════════════════════════════════════ */
   const APP = C.appName || '일산교회 청년회';
-  const APP_VERSION = '12.06-b'; // 내 정보 맨 아래에 보임 (휴대폰이 새 버전을 받았는지 확인용)
+  const APP_VERSION = '12.06-c'; // 내 정보 맨 아래에 보임 (휴대폰이 새 버전을 받았는지 확인용)
   // 화면 밝기 (기본: 밝게)
   const darkMQ = window.matchMedia('(prefers-color-scheme: dark)');
   function applyTheme() {
@@ -3282,7 +3282,6 @@
       hl.t = Math.max(now, hl.t + 1); hl.dirty = true; hlKeep();
       clearTimeout(hl.timer); hl.timer = setTimeout(hlFlush, 400);
       paintHl(); clearVsel();
-      toast(i < 0 ? '하이라이트를 지웠어요' : `${HL_NAMES[i]}으로 칠했어요`);
       return;
     }
     if (!a) return;

@@ -327,7 +327,7 @@
    * 화면 (UI)
    * ════════════════════════════════════════════════════════════ */
   const APP = C.appName || '일산교회 청년회';
-  const APP_VERSION = '12.05-e'; // 내 정보 맨 아래에 보임 (휴대폰이 새 버전을 받았는지 확인용)
+  const APP_VERSION = '12.06-a'; // 내 정보 맨 아래에 보임 (휴대폰이 새 버전을 받았는지 확인용)
   // 화면 밝기 (기본: 밝게)
   const darkMQ = window.matchMedia('(prefers-color-scheme: dark)');
   function applyTheme() {
@@ -489,9 +489,8 @@
     el.className = 'sheet-wrap';
     el.innerHTML = `
       <div class="sheet-backdrop"></div>
-      <div class="sheet${dismissable ? ' has-x' : ''}" role="dialog" aria-modal="true" aria-label="${esc(title)}">
+      <div class="sheet" role="dialog" aria-modal="true" aria-label="${esc(title)}">
         <div class="sheet__grip" aria-hidden="true"></div>
-        ${dismissable ? `<button type="button" class="sheet__x" aria-label="닫기">${icon('x')}</button>` : ''}
         ${title ? `<h2 class="sheet__title">${esc(title)}</h2>` : ''}
         <div class="sheet__body">${body}</div>
         ${actions.length ? `<div class="sheet__actions">${actions.map((a, i) => `<button type="button" class="btn ${a.kind === 'primary' ? 'btn--primary' : a.kind === 'danger' ? 'btn--danger' : ''}" data-i="${i}">${a.icon ? icon(a.icon) : ''}${esc(a.label)}</button>`).join('')}</div>` : ''}
@@ -518,9 +517,42 @@
     };
     const onKey = (e) => { if (e.key === 'Escape' && dismissable) close(null); };
     document.addEventListener('keydown', onKey);
+    // 휴대폰: 올라온 창을 아래로 끌어내리면 닫힘 (맨 위에서부터 끌 때만, 안쪽 내용 스크롤과 안 겹치게)
+    if (dismissable) {
+      const sh = el.querySelector('.sheet');
+      const bd = el.querySelector('.sheet-backdrop');
+      let y0 = 0, t0 = 0, dy = 0, drag = false, can = false;
+      sh.addEventListener('touchstart', (e) => {
+        if (e.touches.length !== 1 || !window.matchMedia('(max-width: 860px)').matches) { can = false; return; }
+        const top = sh.getBoundingClientRect().top;
+        y0 = e.touches[0].clientY; t0 = Date.now(); dy = 0; drag = false;
+        can = sh.scrollTop <= 0 || y0 - top < 64; // 맨 위로 올라가 있거나 손잡이 쪽을 잡았을 때
+      }, { passive: true });
+      sh.addEventListener('touchmove', (e) => {
+        if (!can) return;
+        dy = e.touches[0].clientY - y0;
+        if (!drag) {
+          if (dy < 6) { if (dy < -6) can = false; return; }
+          drag = true; sh.style.transition = 'none'; bd.style.transition = 'none';
+        }
+        e.preventDefault();
+        const d = Math.max(0, dy);
+        sh.style.transform = `translateY(${d}px)`;
+        bd.style.opacity = String(Math.max(0, 1 - d / (sh.offsetHeight || 1)));
+      }, { passive: false });
+      const end = () => {
+        if (!drag) return;
+        drag = false;
+        const fast = dy > 40 && dy / Math.max(1, Date.now() - t0) > 0.6;
+        sh.style.transition = ''; bd.style.transition = '';
+        sh.style.transform = ''; bd.style.opacity = '';
+        if (dy > Math.min(140, sh.offsetHeight * 0.3) || fast) close(null);
+      };
+      sh.addEventListener('touchend', end);
+      sh.addEventListener('touchcancel', end);
+    }
     if (dismissable) {
       el.querySelector('.sheet-backdrop').onclick = () => close(null);
-      el.querySelector('.sheet__x').onclick = () => close(null);
     }
     if (backClose) { history.pushState({ yaSheet: 1 }, '', location.hash || '#/'); backSheets.push(close); }
     el.querySelectorAll('[data-i]').forEach((b) => { b.onclick = () => close(actions[Number(b.dataset.i)].value); });

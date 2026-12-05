@@ -327,7 +327,7 @@
    * 화면 (UI)
    * ════════════════════════════════════════════════════════════ */
   const APP = C.appName || '일산교회 청년회';
-  const APP_VERSION = '12.06-a'; // 내 정보 맨 아래에 보임 (휴대폰이 새 버전을 받았는지 확인용)
+  const APP_VERSION = '12.06-b'; // 내 정보 맨 아래에 보임 (휴대폰이 새 버전을 받았는지 확인용)
   // 화면 밝기 (기본: 밝게)
   const darkMQ = window.matchMedia('(prefers-color-scheme: dark)');
   function applyTheme() {
@@ -483,6 +483,12 @@
     e.stopImmediatePropagation();
     top(null, true);
   });
+  // 창이 떠 있는 동안 뒤 화면이 스크롤되지 않게 (창이 여러 개 겹쳐도 다 닫혀야 풀림)
+  let scrollLocks = 0;
+  function lockScroll(on) {
+    scrollLocks = Math.max(0, scrollLocks + (on ? 1 : -1));
+    document.documentElement.classList.toggle("is-locked", scrollLocks > 0);
+  }
   function openSheet({ title = '', body = '', actions = [], dismissable = true, backClose = false } = {}) {
     const layer = document.getElementById('layer');
     const el = document.createElement('div');
@@ -496,6 +502,7 @@
         ${actions.length ? `<div class="sheet__actions">${actions.map((a, i) => `<button type="button" class="btn ${a.kind === 'primary' ? 'btn--primary' : a.kind === 'danger' ? 'btn--danger' : ''}" data-i="${i}">${a.icon ? icon(a.icon) : ''}${esc(a.label)}</button>`).join('')}</div>` : ''}
       </div>`;
     layer.appendChild(el);
+    lockScroll(true);
     const prevFocus = document.activeElement;
     let resolve;
     const result = new Promise((r) => { resolve = r; });
@@ -512,6 +519,7 @@
       el.classList.remove('open');
       document.removeEventListener('keydown', onKey);
       setTimeout(() => el.remove(), reduceMotion() ? 0 : 200);
+      lockScroll(false);
       prevFocus?.focus?.();
       resolve(v);
     };

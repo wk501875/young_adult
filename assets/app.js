@@ -327,7 +327,7 @@
    * 화면 (UI)
    * ════════════════════════════════════════════════════════════ */
   const APP = C.appName || '일산교회 청년회';
-  const APP_VERSION = '12.06-j'; // 내 정보 맨 아래에 보임 (휴대폰이 새 버전을 받았는지 확인용)
+  const APP_VERSION = '12.06-k'; // 내 정보 맨 아래에 보임 (휴대폰이 새 버전을 받았는지 확인용)
   // 화면 밝기 (기본: 밝게)
   const darkMQ = window.matchMedia('(prefers-color-scheme: dark)');
   function applyTheme() {
@@ -472,6 +472,15 @@
     toastTimer = setTimeout(() => t.classList.remove('show'), opt.action ? 5000 : 2400);
   }
 
+  // button 태그가 아닌데 누르는 칸(달력 날짜·성경 절 등): 키보드 Enter·스페이스로도 누를 수 있게
+  document.addEventListener('keydown', (e) => {
+    if (e.key !== 'Enter' && e.key !== ' ') return;
+    const t = e.target;
+    if (!(t instanceof HTMLElement) || t.getAttribute('role') !== 'button' || /^(BUTTON|A|INPUT|TEXTAREA|SELECT)$/.test(t.tagName)) return;
+    e.preventDefault();
+    t.click();
+  });
+
   /* ─── 모달 / 바텀시트 (휴대폰에선 아래에서 올라오고, 컴퓨터에선 가운데) ─── */
   /* 뒤로가기로 닫히는 창: 열 때 기록을 하나 올려 두고, 뒤로가기를 누르면 화면 이동 대신 창만 닫음 */
   const backSheets = [];
@@ -579,12 +588,15 @@
     const layer = document.getElementById('layer');
     const el = document.createElement('div');
     el.className = 'lb';
+    el.setAttribute('role', 'dialog'); el.setAttribute('aria-modal', 'true'); el.setAttribute('aria-label', '사진 크게 보기');
     el.innerHTML = `
       <button class="lb__close" type="button" aria-label="닫기">${icon('x')}</button>
-      <div class="lb__count"></div>
+      <div class="lb__count" aria-live="polite"></div>
       ${list.length > 1 ? `<button class="lb__nav lb__prev" type="button" aria-label="이전 사진">${icon('left')}</button><button class="lb__nav lb__next" type="button" aria-label="다음 사진">${icon('right')}</button>` : ''}
       <img class="lb__img" alt="">`;
     layer.appendChild(el);
+    const prevFocus = document.activeElement;
+    lockScroll(true);
     const $img = el.querySelector('.lb__img');
     const show = () => {
       // 작은 그림을 먼저 보여 주고, 원본이 다 내려오면 바꿔치기 (느린 데이터에서도 바로 보이게)
@@ -595,9 +607,15 @@
       $img.src = small;
       if (small !== full) { const big = new Image(); big.onload = () => { if (list[i] === full) $img.src = full; }; big.src = full; }
       el.querySelector('.lb__count').textContent = list.length > 1 ? `${i + 1} / ${list.length}` : '';
+      $img.alt = list.length > 1 ? `사진 ${i + 1} / ${list.length}` : '사진';
     };
     const go = (d) => { i = (i + d + list.length) % list.length; show(); };
-    const close = () => { document.removeEventListener('keydown', onKey); el.classList.remove('open'); setTimeout(() => el.remove(), 180); };
+    let shut = false;
+    const close = () => {
+      if (shut) return; shut = true;
+      document.removeEventListener('keydown', onKey); el.classList.remove('open'); setTimeout(() => el.remove(), 180);
+      lockScroll(false); prevFocus?.focus?.();
+    };
     const onKey = (e) => { if (e.key === 'Escape') close(); if (e.key === 'ArrowLeft') go(-1); if (e.key === 'ArrowRight') go(1); };
     document.addEventListener('keydown', onKey);
     el.querySelector('.lb__close').onclick = close;
@@ -613,7 +631,7 @@
       x0 = null;
     });
     show();
-    requestAnimationFrame(() => el.classList.add('open'));
+    requestAnimationFrame(() => { el.classList.add('open'); el.querySelector('.lb__close').focus(); });
   }
   // 교회 서버(file*.jbch.org)는 올린 사진마다 600px짜리 작은 그림(sum_파일이름)을 만들어 둠.
   // 원본은 4000~5700px·수 MB라 느린 데이터에선 안 보일 수 있어서, 목록·카드엔 작은 그림을 쓰고 원본은 크게 볼 때만
@@ -1351,7 +1369,7 @@
             <button type="button" class="icon-btn" data-del="${esc(t.id)}" aria-label="${esc(t.name)} 지우기">${icon('trash')}</button>
           </li>`).join('') : '<li class="tpl-empty">아직 저장한 템플릿이 없어요</li>'}</ul>
         <div class="tpl-save">
-          <input class="input" id="tplName" maxlength="30" placeholder="템플릿 이름 (예: 순종부 토요교제)"${cur ? '' : ' disabled'}>
+          <input class="input" id="tplName" aria-label="템플릿 이름" autocomplete="off" maxlength="30" placeholder="템플릿 이름 (예: 순종부 토요교제)"${cur ? '' : ' disabled'}>
           <button type="button" class="btn btn--sm" id="tplSave"${cur ? '' : ' disabled'}>지금 쓴 내용 저장</button>
         </div>
         ${cur ? '<p class="hint">같은 이름으로 저장하면 덮어써요</p>' : '<p class="hint">먼저 교제록을 조금 써 두면 그 내용을 템플릿으로 저장할 수 있어요</p>'}`;
@@ -1368,6 +1386,7 @@
       });
       $b.querySelectorAll('[data-del]').forEach((btn) => {
         btn.onclick = async () => {
+          if (!(await confirmSheet('템플릿을 지울까요?', '지운 템플릿은 되돌릴 수 없어요.', '지우기', 'danger'))) return;
           const res = await callApi('tpl_del', { id: btn.dataset.del });
           if (res.status !== 'ok') return toast(errText(res), { tone: 'error' });
           list = res.result || [];
@@ -1416,7 +1435,7 @@
           ${depts.length ? `<div class="field"><span class="field__label">부서</span><div class="seg seg--wrap" id="deptPick" role="group" aria-label="부서">${depts.map((d) => `<button type="button" data-d="${esc(d)}" aria-pressed="${d === dept}">${esc(d)}</button>`).join('')}</div></div>` : ''}
           <div class="grid-2">
             <label class="field"><span class="field__label">날짜</span><input class="input" type="date" name="date" value="${esc(draft.date)}"></label>
-            <label class="field"><span class="field__label">작성자</span><input class="input" name="writer" list="rosterList" value="${esc(draft.writer)}" placeholder="이름"></label>
+            <label class="field"><span class="field__label">작성자</span><input class="input" name="writer" list="rosterList" autocomplete="off" value="${esc(draft.writer)}" placeholder="이름"></label>
           </div>
           <datalist id="rosterList">${roster.map((n) => `<option value="${esc(n)}">`).join('')}</datalist>
         </section>
@@ -1425,7 +1444,7 @@
           <h2 class="wsec__title">참석자 <small id="pc"></small>${roster.length ? '<button type="button" class="link-btn" id="allBtn">모두 선택</button>' : ''}</h2>
           ${roster.length ? `<div class="checks" id="checks">${checkBoxes(roster, draft.people)}</div>`
             : `<p class="hint">${depts.length ? '' : '부서 명단이 등록되면 여기서 이름을 눌러 고를 수 있어요. 지금은 아래에 이름을 적어 주세요.'}</p>`}
-          <input class="input" name="extra" value="${esc(draft.extra)}" placeholder="${roster.length ? '명단에 없는 사람 (쉼표로 구분)' : '참석자 이름 (쉼표로 구분, 예: 김가람, 이나래)'}">
+          <input class="input" name="extra" aria-label="그 밖의 참석자" autocomplete="off" value="${esc(draft.extra)}" placeholder="${roster.length ? '명단에 없는 사람 (쉼표로 구분)' : '참석자 이름 (쉼표로 구분, 예: 김가람, 이나래)'}">
         </section>
 
         <section class="card wsec">
@@ -2064,6 +2083,7 @@
       } catch { toast('이 사진은 쓸 수 없어요. 다른 사진으로 해 주세요', { tone: 'error' }); }
     };
     document.getElementById('picReset')?.addEventListener('click', async () => {
+      if (!(await confirmSheet(auth.me?.kaesamoPic ? '깨사모 사진으로 바꿀까요?' : '사진을 지울까요?', '올린 사진은 지워져요.', auth.me?.kaesamoPic ? '바꾸기' : '지우기', 'danger'))) return;
       const r = await callApi('avatar_del');
       if (r.status !== 'ok') return toast(`되돌리지 못했어요: ${errText(r)}`, { tone: 'error' });
       toast(auth.me?.kaesamoPic ? '깨사모 사진으로 되돌렸어요' : '사진을 지웠어요');
@@ -2392,7 +2412,7 @@
         </div>
         <div class="grid-2">
           <label class="field"><span class="field__label">시간</span><input class="input" name="time" value="${esc(def.time)}" maxlength="30" placeholder="예: 오후 4시"></label>
-          <label class="field"><span class="field__label">장소</span><input class="input" name="place" value="${esc(def.place)}" maxlength="40" placeholder="예: 청년회실"></label>
+          <label class="field"><span class="field__label">장소</span><input class="input" name="place" autocomplete="off" value="${esc(def.place)}" maxlength="40" placeholder="예: 청년회실"></label>
         </div>
         <label class="field"><span class="field__label">메모</span><textarea class="textarea" name="note" rows="2" maxlength="300" placeholder="강사, 준비물 등">${esc(def.note)}</textarea></label>
         <p class="inline-error" id="evErr" role="alert" hidden></p>
@@ -2457,7 +2477,7 @@
 11/2~8 대전도집회 / 강사: 오세일 목사
 11/23~27 청년 부서연합 전도집회</pre>
         <label class="field"><span class="field__label">구분 (이 목록 전체)</span><select class="select" id="bScope">${scopeOptions(perms, perms.editShared ? 'youth' : `dept:${perms.editDepts[0]}`)}</select></label>
-        <textarea class="textarea" id="bText" rows="8" placeholder="11/14 청년회 전체교제"></textarea>
+        <textarea class="textarea" id="bText" aria-label="일정 여러 개 붙여넣기" rows="8" placeholder="11/14 청년회 전체교제"></textarea>
         <div id="bPrev" class="bulk-prev"></div>`,
       actions: [{ label: '취소', value: null }, { label: '저장', value: 'save', kind: 'primary' }],
     });
@@ -2533,6 +2553,7 @@
       toast('월정표 그림을 올렸어요');
     };
     sh.el.querySelector('#mImgDel')?.addEventListener('click', async () => {
+      if (!(await confirmSheet('이달 월정표 그림을 지울까요?', '지운 그림은 되돌릴 수 없어요. 다시 올리면 돼요.', '지우기', 'danger'))) return;
       const r = await callApi('cal_img_del', { month });
       if (r.status !== 'ok') return toast(`지우지 못했어요: ${errText(r)}`, { tone: 'error' });
       monthImages.delete(month); calCache.delete(month); toast('그림을 지웠어요'); sh.close(); viewCalendar();
@@ -2590,7 +2611,7 @@
       <section class="card wsec">
         <h2 class="wsec__title">부서 목록</h2>
         <p class="hint">쉼표로 구분해요. 순서대로 보여요.</p>
-        <input class="input" id="aDepts" value="${esc(depts.join(', '))}">
+        <input class="input" id="aDepts" aria-label="부서 이름들 (쉼표로 구분)" autocomplete="off" value="${esc(depts.join(', '))}">
       </section>
       <div id="aDeptCards" class="admin-depts"></div>
       <div class="actionbar"><button type="button" class="btn btn--primary btn--lg" id="aSave">${icon('check')}저장</button></div>`;
@@ -2604,7 +2625,7 @@
         const n = ros.split('\n').filter((s) => s.trim()).length;
         return `<section class="card wsec" data-dept="${esc(d)}">
           <h2 class="wsec__title"><i class="ddot t-${tone(d)}"></i>${esc(d)} <small>${n}명</small></h2>
-          <label class="field"><span class="field__label">부서 관리자 깨사모 아이디 <small class="muted">(쉼표로 구분 · 이 사람들이 부서 일정을 올려요)</small></span><input class="input aAdm" value="${esc(admins)}" placeholder="예: hong123, kim456"></label>
+          <label class="field"><span class="field__label">부서 관리자 깨사모 아이디 <small class="muted">(쉼표로 구분 · 이 사람들이 부서 일정을 올려요)</small></span><input class="input aAdm" autocapitalize="off" autocorrect="off" spellcheck="false" autocomplete="off" value="${esc(admins)}" placeholder="예: hong123, kim456"></label>
           <label class="field"><span class="field__label">부서 명단 <small class="muted">(한 줄에 한 명 · 깨사모 이름과 같게 · 이 사람들이 부서 일정을 봐요)</small></span><textarea class="textarea aRos" rows="5" placeholder="김민수b&#10;이다정s">${esc(ros)}</textarea></label>
         </section>`;
       }).join('');
@@ -2791,7 +2812,7 @@
     document.getElementById('bgReview')?.addEventListener('click', async () => {
       const sh = openSheet({
         title: '후기',
-        body: `<textarea class="textarea" id="rvText" rows="6" maxlength="2000" placeholder="어땠는지 짧게 남겨 주세요">${esc(m.review || '')}</textarea>`,
+        body: `<textarea class="textarea" id="rvText" aria-label="번개 후기" rows="6" maxlength="2000" placeholder="어땠는지 짧게 남겨 주세요">${esc(m.review || '')}</textarea>`,
         actions: [{ label: '취소', value: null }, { label: '저장', value: 'save', kind: 'primary' }],
       });
       if ((await sh.result) !== 'save') return;
@@ -2865,8 +2886,8 @@
           <label class="field"><span class="field__label">날짜</span><input class="input" type="date" name="date" value="${esc(d.date)}" min="${m ? '' : ymd(new Date())}"></label>
           <label class="field"><span class="field__label">시간</span><input class="input" type="time" name="time" value="${esc(d.time)}" step="600"></label>
         </div>
-        <label class="field"><span class="field__label">장소</span><input class="input" name="place" value="${esc(d.place)}" maxlength="60" placeholder="예: 라페스타 마라공방"></label>
-        <label class="field"><span class="field__label">장소 링크 <small class="muted">(선택 · 비우면 장소 이름으로 지도 검색)</small></span><input class="input" name="placeUrl" value="${esc(d.placeUrl)}" placeholder="https://naver.me/..."></label>
+        <label class="field"><span class="field__label">장소</span><input class="input" name="place" autocomplete="off" value="${esc(d.place)}" maxlength="60" placeholder="예: 라페스타 마라공방"></label>
+        <label class="field"><span class="field__label">장소 링크 <small class="muted">(선택 · 비우면 장소 이름으로 지도 검색)</small></span><input class="input" name="placeUrl" type="url" inputmode="url" autocapitalize="off" spellcheck="false" value="${esc(d.placeUrl)}" placeholder="https://naver.me/…"></label>
         <div class="grid-2">
           <label class="field"><span class="field__label">정원 <small class="muted">(선택)</small></span><input class="input" type="number" name="cap" value="${esc(d.cap || '')}" min="0" max="200" inputmode="numeric" placeholder="제한 없음"></label>
           <label class="field"><span class="field__label">마감 <small class="muted">(선택)</small></span><input class="input" type="datetime-local" name="deadline" value="${esc(d.deadline)}"></label>
@@ -3087,7 +3108,7 @@
   function verseHtml(v) {
     const k = vkey(v), h = hlMap()[k];
     verseInfo.set(k, { b: Number(v.book), c: Number(v.chapter), v: Number(v.paragraph), text: String(v.sentence || '').trim(), name: v.bookname || BOOKS[Number(v.book)]?.[0] || '' });
-    return `<p data-v="${k}"${h ? ` class="hl${h[0]}"` : ''}><sup>${esc(v.paragraph)}</sup>${esc(v.sentence)}</p>`;
+    return `<p data-v="${k}" role="button" tabindex="0" aria-pressed="false"${h ? ` class="hl${h[0]}"` : ''}><sup>${esc(v.paragraph)}</sup>${esc(v.sentence)}</p>`;
   }
   function paintHl() {
     const m = hlMap();
@@ -3271,7 +3292,7 @@
   }
   function clearVsel() {
     vsel.clear();
-    document.querySelectorAll('.btext p.is-sel').forEach((p) => p.classList.remove('is-sel'));
+    document.querySelectorAll('.btext p.is-sel').forEach((p) => { p.classList.remove('is-sel'); p.setAttribute('aria-pressed', 'false'); });
     drawVbar();
   }
   async function onVbar(e) {
@@ -3300,6 +3321,7 @@
     if (!p || window.getSelection()?.toString()) return; // 글자를 길게 눌러 고르는 중이면 그대로
     const k = p.dataset.v;
     if (vsel.has(k)) { vsel.delete(k); p.classList.remove('is-sel'); } else { vsel.add(k); p.classList.add('is-sel'); }
+    p.setAttribute('aria-pressed', String(vsel.has(k)));
     drawVbar();
   });
   window.addEventListener('hashchange', () => { if (vsel.size) clearVsel(); });

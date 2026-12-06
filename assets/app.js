@@ -327,7 +327,7 @@
    * 화면 (UI)
    * ════════════════════════════════════════════════════════════ */
   const APP = C.appName || '일산교회 청년회';
-  const APP_VERSION = '12.06-e'; // 내 정보 맨 아래에 보임 (휴대폰이 새 버전을 받았는지 확인용)
+  const APP_VERSION = '12.06-f'; // 내 정보 맨 아래에 보임 (휴대폰이 새 버전을 받았는지 확인용)
   // 화면 밝기 (기본: 밝게)
   const darkMQ = window.matchMedia('(prefers-color-scheme: dark)');
   function applyTheme() {
@@ -3322,7 +3322,14 @@
     for (const c of chs) {
       const ch = await tovChap(b, c);
       if (!ch || !$box.isConnected) continue;
-      Object.entries(ch.tags || {}).forEach(([v, ws]) => { if (Array.isArray(ws) && ws.length) tovTags.set(`${b}:${c}:${Number(v)}`, ws); });
+      Object.entries(ch.tags || {}).forEach(([v, ws]) => {
+        if (!Array.isArray(ws) || !ws.length) return;
+        const k = `${b}:${c}:${Number(v)}`;
+        tovTags.set(k, ws);
+        // 토브성경처럼 절 바로 아래에 단어 칩 (누르면 뜻)
+        const p = $box.querySelector(`p[data-v="${k}"]`);
+        if (p && !p.nextElementSibling?.classList.contains('vtags')) p.insertAdjacentHTML('afterend', `<div class="vtags" data-for="${k}">${ws.map((w) => `<button type="button" class="vtag" data-tw="${esc(w)}">${esc(w)}</button>`).join('')}</div>`);
+      });
       (ch.headings || []).forEach((h) => {
         const p = $box.querySelector(`p[data-v="${b}:${c}:${Number(h.v)}"]`);
         if (p && !p.previousElementSibling?.classList.contains('bsub')) p.insertAdjacentHTML('beforebegin', `<h5 class="bsub">${esc(h.text)}${Array.isArray(h.refs) && h.refs.length ? ` <small>(${h.refs.map((x) => esc(x.text || "")).filter(Boolean).join(", ")})</small>` : ""}</h5>`);
@@ -3371,54 +3378,77 @@
     const list = cs.flatMap((x) => x?.sermons || []).sort(byDate);
     openSheet({ title: `${BOOKS[b]?.[0] || ''} ${chs.join('·')}${b === 19 ? '편' : '장'} 설교`, backClose: true, body: `<ul class="tsms">${list.map(sermonHtml).join('')}</ul>` });
   }
-  // 성경사전: 고른 절의 단어들 + 직접 찾기 → 단어를 누르면 뜻
-  async function openDic(words) {
-    const sh = openSheet({
-      title: '성경사전', backClose: true,
-      body: `<input class="input tdic__q" type="search" placeholder="단어 찾기 (예: 가나안)" aria-label="단어 찾기" enterkeyhint="search">
-        <div class="tdic" aria-live="polite"><span class="sk sk-line"></span></div>`,
-    });
-    const $q = sh.el.querySelector('.tdic__q'), $l = sh.el.querySelector('.tdic');
+  // 성경사전 화면 (창으로 띄울 때도, 성경사전 탭에서도 같은 걸 씀)
+  // words: 고른 말씀의 단어들 · start: 바로 열어 볼 단어 · scroller: 뜻을 열 때 맨 위로 올릴 곳
+  const CHO = 'ㄱㄲㄴㄷㄸㄹㅁㅂㅃㅅㅆㅇㅈㅉㅊㅋㅌㅍㅎ';
+  const CHO_BASE = { ㄲ: 'ㄱ', ㄸ: 'ㄷ', ㅃ: 'ㅂ', ㅆ: 'ㅅ', ㅉ: 'ㅈ' };
+  const choOf = (w) => { const c = String(w).charCodeAt(0) - 0xAC00; if (c < 0 || c > 11171) return '기타'; const j = CHO[Math.floor(c / 588)]; return CHO_BASE[j] || j; };
+  const CHO_TABS = ['ㄱ', 'ㄴ', 'ㄷ', 'ㄹ', 'ㅁ', 'ㅂ', 'ㅅ', 'ㅇ', 'ㅈ', 'ㅊ', 'ㅋ', 'ㅌ', 'ㅍ', 'ㅎ'];
+  async function dicUI($root, { words = [], start = '', scroller = () => window } = {}) {
+    $root.innerHTML = `<input class="input tdic__q" type="search" placeholder="단어 찾기 (예: 가나안, Canaan)" aria-label="단어 찾기" enterkeyhint="search">
+      <div class="tdic" aria-live="polite"><span class="sk sk-line"></span></div>`;
+    const $q = $root.querySelector('.tdic__q'), $l = $root.querySelector('.tdic');
     const index = await tovJson('dic/index');
-    if (!sh.el.isConnected) return;
+    if (!$root.isConnected) return;
     if (!Array.isArray(index)) { $l.innerHTML = `<p class="inline-error">${icon('alert')}사전을 불러오지 못했어요. 잠시 뒤 다시 열어 주세요</p>`; return; }
     const has = new Set(index.map((x) => x.word));
+    let cho = '';
     const chips = (ws) => `<div class="tdic__words">${ws.map((w) => `<button type="button" class="chip" data-w="${esc(w)}">${esc(w)}</button>`).join('')}</div>`;
+    const choRow = () => `<div class="tdic__cho" role="group" aria-label="첫 글자로 보기">${CHO_TABS.map((c) => `<button type="button" class="chip" data-cho="${c}" aria-pressed="${c === cho}">${c}</button>`).join('')}</div>`;
     const list = () => {
       const q = $q.value.trim();
       if (q) {
-        const ws = [...new Set(index.filter((x) => x.word.includes(q) || (x.eng || '').toLowerCase().includes(q.toLowerCase())).map((x) => x.word))]
-          .sort((a, b) => (b.startsWith(q) - a.startsWith(q)) || a.length - b.length).slice(0, 60);
+        const ql = q.toLowerCase();
+        const ws = [...new Set(index.filter((x) => x.word.includes(q) || (x.eng || '').toLowerCase().includes(ql)).map((x) => x.word))]
+          .sort((a, b) => (b.startsWith(q) - a.startsWith(q)) || a.length - b.length).slice(0, 80);
         $l.innerHTML = ws.length ? chips(ws) : '<p class="tdic__hint">찾는 단어가 없어요</p>';
         return;
       }
       const mine = words.filter((w) => has.has(w));
-      $l.innerHTML = mine.length ? `<p class="tdic__hint">고른 말씀에 나오는 단어예요</p>${chips(mine)}` : '<p class="tdic__hint">찾고 싶은 단어를 위에 입력하세요</p>';
+      const byCho = cho ? [...new Set(index.map((x) => x.word).filter((w) => choOf(w) === cho))].sort((a, b) => a.localeCompare(b, 'ko')) : [];
+      $l.innerHTML = `${mine.length ? `<p class="tdic__hint">고른 말씀에 나오는 단어예요</p>${chips(mine)}<p class="tdic__hint tdic__hint--gap">다른 단어는 위에서 찾거나 첫 글자로 보세요</p>` : `<p class="tdic__hint">단어 ${index.length.toLocaleString()}개 · 위에서 찾거나 첫 글자로 보세요</p>`}
+        ${choRow()}${cho ? `<p class="tdic__hint">${cho}로 시작하는 단어 ${byCho.length}개</p>${chips(byCho)}` : ''}`;
     };
     const show = async (w) => {
       const items = index.filter((x) => x.word === w);
       $l.innerHTML = '<span class="sk sk-line"></span><span class="sk sk-line"></span>';
       const texts = await Promise.all(items.map(async (x) => (await tovJson(`dic/${String(Math.floor(x.id / 100)).padStart(3, '0')}`))?.[x.id] || ''));
-      if (!sh.el.isConnected) return;
+      if (!$root.isConnected) return;
       $l.innerHTML = `<button type="button" class="back tdic__back" data-back>${icon('left')}${$q.value.trim() ? '찾은 단어' : '단어 목록'}</button>
         ${items.map((x, i) => `<article class="tdic__item"><h3>${esc(x.word)}${x.eng || x.hanja ? ` <small>${esc([x.eng, x.hanja].filter(Boolean).join(' · '))}</small>` : ''}</h3><p>${texts[i] ? esc(texts[i]) : '설명을 불러오지 못했어요'}</p></article>`).join('')}`;
-      sh.el.querySelector('.sheet').scrollTop = 0;
+      const s = scroller();
+      if (s === window) { const top = $root.getBoundingClientRect().top + window.scrollY - 80; if (window.scrollY > top) window.scrollTo(0, Math.max(0, top)); } else s.scrollTop = 0;
     };
     $l.onclick = (e) => {
       const w = e.target.closest('[data-w]'); if (w) return show(w.dataset.w);
+      const c = e.target.closest('[data-cho]'); if (c) { cho = cho === c.dataset.cho ? '' : c.dataset.cho; return list(); }
       if (e.target.closest('[data-back]')) list();
     };
     $q.oninput = list;
-    list();
+    if (start && has.has(start)) show(start); else list();
+  }
+  document.addEventListener('click', (e) => {
+    const t = e.target.closest('.vtag');
+    if (!t) return;
+    openDic(tovTags.get(t.parentElement.dataset.for) || [], t.dataset.tw);
+  });
+  // 성경읽기 > 성경사전 탭
+  function viewBibleDic() {
+    $app.innerHTML = `${bibleHead('dic')}<section class="card tdic-page"><div class="tdic-root"></div></section>`;
+    dicUI($app.querySelector('.tdic-root'));
+  }
+  function openDic(words, start = '') {
+    const sh = openSheet({ title: '성경사전', backClose: true, body: '<div class="tdic-root"></div>' });
+    dicUI(sh.el.querySelector('.tdic-root'), { words, start, scroller: () => sh.el.querySelector('.sheet') });
   }
 
   let bibleDate = null;
   // 성경읽기 안의 세 칸: 맥체인(오늘 범위) · 성경 읽기(자유롭게) · 내 현황
   let bibleTab = store.get('bibleTab', 'plan');
   const bibleHead = (tab) => `
-      <header class="page-head"><div><h1>성경읽기</h1><p>${tab === 'plan' ? '맥체인 읽기표 · 하루 네 곳, 1년이면 구약 한 번·신약과 시편 두 번' : tab === 'read' ? '읽고 싶은 책과 장을 골라 읽어요' : '내가 읽은 기록을 한눈에'}</p></div></header>
+      <header class="page-head"><div><h1>성경읽기</h1><p>${tab === 'plan' ? '맥체인 읽기표 · 하루 네 곳, 1년이면 구약 한 번·신약과 시편 두 번' : tab === 'read' ? '읽고 싶은 책과 장을 골라 읽어요' : tab === 'dic' ? '성경에 나오는 사람·땅·낱말의 뜻을 찾아봐요' : '내가 읽은 기록을 한눈에'}</p></div></header>
       <div class="seg seg--full" id="bibleTabs" role="group" aria-label="성경읽기 보기">
-        ${[['plan', '맥체인'], ['read', '성경 읽기'], ['stats', '내 현황']].map(([k, l]) => `<button type="button" data-bt="${k}" aria-pressed="${tab === k}">${l}</button>`).join('')}
+        ${[['plan', '맥체인'], ['read', '성경 읽기'], ['dic', '성경사전'], ['stats', '내 현황']].map(([k, l]) => `<button type="button" data-bt="${k}" aria-pressed="${tab === k}">${l}</button>`).join('')}
       </div>`;
   document.addEventListener('click', (e) => {
     const b = e.target.closest('#bibleTabs [data-bt]');
@@ -3610,6 +3640,7 @@
     if (!hl.loaded || hl.for !== hlKey()) hlPull();
     if (bibleTab === 'read') return viewBibleRead();
     if (bibleTab === 'stats') return viewBibleStats();
+    if (bibleTab === 'dic') return viewBibleDic();
     const today = new Date();
     curRdCfg();
     const st = rdCfg.start ? parseDate(rdCfg.start) : null;

@@ -327,7 +327,7 @@
    * 화면 (UI)
    * ════════════════════════════════════════════════════════════ */
   const APP = C.appName || '일산교회 청년회';
-  const APP_VERSION = '12.06-i'; // 내 정보 맨 아래에 보임 (휴대폰이 새 버전을 받았는지 확인용)
+  const APP_VERSION = '12.06-j'; // 내 정보 맨 아래에 보임 (휴대폰이 새 버전을 받았는지 확인용)
   // 화면 밝기 (기본: 밝게)
   const darkMQ = window.matchMedia('(prefers-color-scheme: dark)');
   function applyTheme() {
@@ -4260,6 +4260,8 @@
     $app.classList.add(`vt-${kind}`);
   }
   function renderRoute() {
+    // 아래 탭은 주소만 바꾸고(hashchange 없이) 여기로 바로 옴 → 고른 말씀 바를 여기서 치움
+    if (vsel.size) clearVsel();
     const locked = !auth.hash;
     document.body.classList.toggle('locked', locked);
     if (locked) { prevName = null; window.scrollTo(0, 0); document.title = APP; return viewLogin(); }

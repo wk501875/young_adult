@@ -327,7 +327,7 @@
    * 화면 (UI)
    * ════════════════════════════════════════════════════════════ */
   const APP = C.appName || '일산교회 청년회';
-  const APP_VERSION = '12.06-g'; // 내 정보 맨 아래에 보임 (휴대폰이 새 버전을 받았는지 확인용)
+  const APP_VERSION = '12.06-i'; // 내 정보 맨 아래에 보임 (휴대폰이 새 버전을 받았는지 확인용)
   // 화면 밝기 (기본: 밝게)
   const darkMQ = window.matchMedia('(prefers-color-scheme: dark)');
   function applyTheme() {
@@ -3400,13 +3400,14 @@
   const choOf = (w) => { const c = String(w).charCodeAt(0) - 0xAC00; if (c < 0 || c > 11171) return '기타'; const j = CHO[Math.floor(c / 588)]; return CHO_BASE[j] || j; };
   const CHO_TABS = ['ㄱ', 'ㄴ', 'ㄷ', 'ㄹ', 'ㅁ', 'ㅂ', 'ㅅ', 'ㅇ', 'ㅈ', 'ㅊ', 'ㅋ', 'ㅌ', 'ㅍ', 'ㅎ'];
   async function dicUI($root, { words = [], start = '', scroller = () => window } = {}) {
-    $root.innerHTML = `<input class="input tdic__q" type="search" placeholder="단어 찾기 (예: 가나안, Canaan)" aria-label="단어 찾기" enterkeyhint="search">
+    $root.innerHTML = `<input class="input tdic__q" type="search" placeholder="단어 찾기 (예: 가나, 유월절)" aria-label="단어 찾기" enterkeyhint="search">
       <div class="tdic" aria-live="polite"><span class="sk sk-line"></span></div>`;
     const $q = $root.querySelector('.tdic__q'), $l = $root.querySelector('.tdic');
     const index = await tovJson('dic/index');
     if (!$root.isConnected) return;
     if (!Array.isArray(index)) { $l.innerHTML = `<p class="inline-error">${icon('alert')}사전을 불러오지 못했어요. 잠시 뒤 다시 열어 주세요</p>`; return; }
     const has = new Set(index.map((x) => x.word));
+    $q.placeholder = `단어 ${index.length.toLocaleString()}개 중에서 찾기 (예: 가나, 유월절)`;
     let cho = '';
     const sum = new Map();
     index.forEach((x) => { if (x.s && !sum.has(x.word)) sum.set(x.word, x.s); });
@@ -3425,8 +3426,8 @@
       }
       const mine = words.filter((w) => has.has(w));
       const byCho = cho ? [...new Set(index.map((x) => x.word).filter((w) => choOf(w) === cho))].sort((a, b) => a.localeCompare(b, 'ko')) : [];
-      $l.innerHTML = `${mine.length ? `<p class="tdic__hint">고른 말씀에 나오는 단어예요</p>${chips(mine)}<p class="tdic__hint tdic__hint--gap">다른 단어는 위에서 찾거나 첫 글자로 보세요</p>` : `<p class="tdic__hint">단어 ${index.length.toLocaleString()}개 · 위에서 찾거나 첫 글자로 보세요</p>`}
-        ${choRow()}${cho ? `<p class="tdic__hint">${cho}로 시작하는 단어 ${byCho.length}개</p>${rows(byCho)}` : ''}`;
+      $l.innerHTML = `${mine.length ? `<p class="tdic__hint">고른 말씀에 나오는 단어예요</p>${chips(mine)}<p class="tdic__hint tdic__hint--gap">다른 단어는 위에서 찾거나 첫 글자로 보세요</p>` : ''}
+        ${choRow()}${cho ? `<p class="tdic__hint">${cho}로 시작하는 단어 ${byCho.length}개</p>${rows(byCho)}` : mine.length ? '' : '<p class="tdic__hint tdic__guide">ㄱㄴㄷ을 눌러 둘러보거나 단어를 찾아보세요. 성경을 읽을 때 구절 아래 단어를 눌러도 바로 볼 수 있어요.</p>'}`;
     };
     const show = async (w) => {
       const items = index.filter((x) => x.word === w);
@@ -3454,7 +3455,7 @@
   });
   // 성경읽기 > 성경사전 탭
   function viewBibleDic() {
-    $app.innerHTML = `${bibleHead('dic')}<section class="card tdic-page"><div class="tdic-root"></div></section>`;
+    $app.innerHTML = `${bibleHead('dic')}<section class="tdic-page"><div class="tdic-root"></div></section>`;
     dicUI($app.querySelector('.tdic-root'));
   }
   function openDic(words, start = '') {
@@ -3463,17 +3464,20 @@
   }
 
   let bibleDate = null;
-  // 성경읽기 안의 세 칸: 맥체인(오늘 범위) · 성경 읽기(자유롭게) · 내 현황
+  // 성경읽기 안의 칸: 맥체인(오늘 범위, 안에 내 현황) · 성경 전체(자유롭게) · 성경사전
   let bibleTab = store.get('bibleTab', 'plan');
+  // 위 칸은 셋 (내 현황은 맥체인 안에서 들어감)
   const bibleHead = (tab) => `
-      <header class="page-head"><div><h1>성경읽기</h1><p>${tab === 'plan' ? '맥체인 읽기표 · 하루 네 곳, 1년이면 구약 한 번·신약과 시편 두 번' : tab === 'read' ? '읽고 싶은 책과 장을 골라 읽어요' : tab === 'dic' ? '성경에 나오는 사람·땅·낱말의 뜻을 찾아봐요' : '내가 읽은 기록을 한눈에'}</p></div></header>
-      <div class="seg seg--full" id="bibleTabs" role="group" aria-label="성경읽기 보기">
-        ${[['plan', '맥체인'], ['read', '성경 읽기'], ['dic', '성경사전'], ['stats', '내 현황']].map(([k, l]) => `<button type="button" data-bt="${k}" aria-pressed="${tab === k}">${l}</button>`).join('')}
-      </div>`;
+      <header class="page-head bhead"><div><h1>성경읽기</h1></div></header>
+      <div class="seg seg--full seg--bible" id="bibleTabs" role="group" aria-label="성경읽기 보기">
+        ${[['plan', '맥체인'], ['read', '성경 전체'], ['dic', '성경사전']].map(([k, l]) => `<button type="button" data-bt="${k}" aria-pressed="${tab === k || (k === 'plan' && tab === 'stats')}">${l}</button>`).join('')}
+      </div>
+      ${tab === 'stats' ? `<button type="button" class="back bstats__back" data-bt-go="plan">${icon('left')}맥체인</button>` : ''}`;
   document.addEventListener('click', (e) => {
-    const b = e.target.closest('#bibleTabs [data-bt]');
-    if (!b || b.dataset.bt === bibleTab) return;
-    bibleTab = b.dataset.bt; store.set('bibleTab', bibleTab);
+    const b = e.target.closest('#bibleTabs [data-bt], [data-bt-go]');
+    const to = b?.dataset.bt || b?.dataset.btGo;
+    if (!b || to === bibleTab) return;
+    bibleTab = to; store.set('bibleTab', bibleTab);
     window.scrollTo(0, 0);
     viewBible();
   });
@@ -3722,7 +3726,8 @@
       document.getElementById('bstats').innerHTML = `
         <div class="bstat"><b>${streak}일</b><small>연속으로 다 읽음</small></div>
         <div class="bstat"><b>${Math.round((total / 1460) * 100)}%</b><small>${isYearKey(p) ? '올해' : '이 읽기표'} 읽은 곳 ${total} / 1460</small></div>
-        <div class="bstat"><b>${rdToday}명</b><small>오늘 청년회에서 다 읽은 사람</small></div>`;
+        <div class="bstat"><b>${rdToday}명</b><small>오늘 청년회에서 다 읽은 사람</small></div>
+        <button type="button" class="bstats__more" data-bt-go="stats">내 현황 보기${icon('right')}</button>`;
       // 못 읽은 날로 바로 가기 (보고 있는 날보다 앞의 가장 가까운 날)
       const missed = missedDays();
       const prevMiss = [...missed].reverse().find((i) => i < day) ?? (isToday ? missed[missed.length - 1] : undefined);

@@ -327,7 +327,7 @@
    * 화면 (UI)
    * ════════════════════════════════════════════════════════════ */
   const APP = C.appName || '일산교회 청년회';
-  const APP_VERSION = '12.06-f'; // 내 정보 맨 아래에 보임 (휴대폰이 새 버전을 받았는지 확인용)
+  const APP_VERSION = '12.06-g'; // 내 정보 맨 아래에 보임 (휴대폰이 새 버전을 받았는지 확인용)
   // 화면 밝기 (기본: 밝게)
   const darkMQ = window.matchMedia('(prefers-color-scheme: dark)');
   function applyTheme() {
@@ -3315,15 +3315,30 @@
   }
   const tovBook = async (b) => { const all = await tovJson('books'); return Array.isArray(all) ? all.find((x) => x.book === b) || null : null; };
   const tovChap = async (b, c) => { const bk = await tovJson(`chapters/${String(b).padStart(2, '0')}`); return bk?.chapters?.find?.((x) => x.c === c) || null; };
-  const tovTags = new Map(); // '43:3:16' → 그 절의 단어들
+  const tovTags = new Map(); // '43:3:16' → 그 절의 단어들 (사전에서 찾은 이름으로)
+  // 절 단어 → 사전 단어. 1) 같은 단어 2) 영어 이름이 같은 단어 3) 그 단어로 시작하는 단어 · 셋 다 없으면 ''
+  const dicWordCache = new Map();
+  function dicWord(index, w) {
+    if (dicWordCache.has(w)) return dicWordCache.get(w);
+    const wl = String(w).toLowerCase();
+    let hit = index.find((x) => x.word === w)
+      || index.find((x) => x.eng && String(x.eng).toLowerCase() === wl)
+      || index.filter((x) => x.word.startsWith(w)).sort((a, b) => a.word.length - b.word.length)[0];
+    const r = hit ? hit.word : '';
+    dicWordCache.set(w, r);
+    return r;
+  }
   const safeUrl = (u) => (/^https:\/\//.test(String(u || '')) ? String(u) : '');
   // 본문을 그린 뒤 소제목을 절 위에 끼워 넣고, 절마다 단어를 기억해 둠
   async function tovDecorate($box, b, chs) {
+    const index = await tovJson('dic/index');
     for (const c of chs) {
       const ch = await tovChap(b, c);
       if (!ch || !$box.isConnected) continue;
-      Object.entries(ch.tags || {}).forEach(([v, ws]) => {
-        if (!Array.isArray(ws) || !ws.length) return;
+      Object.entries(ch.tags || {}).forEach(([v, raw]) => {
+        // 사전에 없는 단어는 단추를 안 보여 줌
+        const ws = Array.isArray(raw) && Array.isArray(index) ? [...new Set(raw.map((w) => dicWord(index, w)).filter(Boolean))] : [];
+        if (!ws.length) return;
         const k = `${b}:${c}:${Number(v)}`;
         tovTags.set(k, ws);
         // 토브성경처럼 절 바로 아래에 단어 칩 (누르면 뜻)
@@ -3393,7 +3408,11 @@
     if (!Array.isArray(index)) { $l.innerHTML = `<p class="inline-error">${icon('alert')}사전을 불러오지 못했어요. 잠시 뒤 다시 열어 주세요</p>`; return; }
     const has = new Set(index.map((x) => x.word));
     let cho = '';
+    const sum = new Map();
+    index.forEach((x) => { if (x.s && !sum.has(x.word)) sum.set(x.word, x.s); });
     const chips = (ws) => `<div class="tdic__words">${ws.map((w) => `<button type="button" class="chip" data-w="${esc(w)}">${esc(w)}</button>`).join('')}</div>`;
+    // 한 줄 요약이 있으면 목록으로 (단어 + 요약)
+    const rows = (ws) => (sum.size ? `<ul class="tdic__rows">${ws.map((w) => `<li><button type="button" data-w="${esc(w)}"><b>${esc(w)}</b>${sum.get(w) ? `<span>${esc(sum.get(w))}</span>` : ''}</button></li>`).join('')}</ul>` : chips(ws));
     const choRow = () => `<div class="tdic__cho" role="group" aria-label="첫 글자로 보기">${CHO_TABS.map((c) => `<button type="button" class="chip" data-cho="${c}" aria-pressed="${c === cho}">${c}</button>`).join('')}</div>`;
     const list = () => {
       const q = $q.value.trim();
@@ -3401,13 +3420,13 @@
         const ql = q.toLowerCase();
         const ws = [...new Set(index.filter((x) => x.word.includes(q) || (x.eng || '').toLowerCase().includes(ql)).map((x) => x.word))]
           .sort((a, b) => (b.startsWith(q) - a.startsWith(q)) || a.length - b.length).slice(0, 80);
-        $l.innerHTML = ws.length ? chips(ws) : '<p class="tdic__hint">찾는 단어가 없어요</p>';
+        $l.innerHTML = ws.length ? rows(ws) : '<p class="tdic__hint">찾는 단어가 없어요</p>';
         return;
       }
       const mine = words.filter((w) => has.has(w));
       const byCho = cho ? [...new Set(index.map((x) => x.word).filter((w) => choOf(w) === cho))].sort((a, b) => a.localeCompare(b, 'ko')) : [];
       $l.innerHTML = `${mine.length ? `<p class="tdic__hint">고른 말씀에 나오는 단어예요</p>${chips(mine)}<p class="tdic__hint tdic__hint--gap">다른 단어는 위에서 찾거나 첫 글자로 보세요</p>` : `<p class="tdic__hint">단어 ${index.length.toLocaleString()}개 · 위에서 찾거나 첫 글자로 보세요</p>`}
-        ${choRow()}${cho ? `<p class="tdic__hint">${cho}로 시작하는 단어 ${byCho.length}개</p>${chips(byCho)}` : ''}`;
+        ${choRow()}${cho ? `<p class="tdic__hint">${cho}로 시작하는 단어 ${byCho.length}개</p>${rows(byCho)}` : ''}`;
     };
     const show = async (w) => {
       const items = index.filter((x) => x.word === w);
@@ -3425,7 +3444,8 @@
       if (e.target.closest('[data-back]')) list();
     };
     $q.oninput = list;
-    if (start && has.has(start)) show(start); else list();
+    const st = start ? (has.has(start) ? start : dicWord(index, start)) : '';
+    if (st) show(st); else list();
   }
   document.addEventListener('click', (e) => {
     const t = e.target.closest('.vtag');

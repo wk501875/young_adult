@@ -1411,6 +1411,11 @@ html.is-locked, html.is-locked body { overflow: hidden; overscroll-behavior: non
 .tdic__hint { margin: 4px 0 10px; font-size: 13.5px; color: var(--text-3); }
 .tdic__words { display: flex; flex-wrap: wrap; gap: 8px; }
 .tdic__words .chip { height: 34px; }
+.tdic__rows { list-style: none; margin: 0; padding: 0; }
+.tdic__rows li + li { border-top: 1px solid var(--line); }
+.tdic__rows button { display: block; width: 100%; padding: 11px 2px; text-align: left; background: none; border: 0; color: inherit; font: inherit; cursor: pointer; }
+.tdic__rows b { display: block; font-size: 15.5px; font-weight: 700; }
+.tdic__rows span { display: block; margin-top: 2px; font-size: 13.5px; line-height: 1.5; color: var(--text-3); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .tdic__back { margin-bottom: 6px; }
 .tdic__item + .tdic__item { margin-top: 18px; padding-top: 16px; border-top: 1px solid var(--line); }
 .tdic__item h3 { margin: 0 0 6px; font-size: 17px; font-weight: 700; }

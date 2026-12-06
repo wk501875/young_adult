@@ -1447,6 +1447,6 @@ html.is-locked, html.is-locked body { overflow: hidden; overscroll-behavior: non
 .seg--bible { padding: 0; gap: 4px; background: transparent; margin-bottom: 16px; }
 .seg--bible button { height: 46px; border-radius: 14px; font-size: 15.5px; color: var(--text-3); }
 .seg--bible button[aria-pressed="true"] { background: var(--surface); color: var(--text); font-weight: 700; box-shadow: 0 1px 4px rgba(16, 24, 40, .08); }
-.bstats__back { margin: -4px 0 8px; }
+.bstats__back { margin: -4px 0 8px; background: none; border: 0; cursor: pointer; }
 .bstats__more { grid-column: 1 / -1; width: 100%; background: none; border: 0; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 2px; margin-top: 6px; padding-top: 12px; border-top: 1px solid var(--line); font-size: 14px; font-weight: 600; color: var(--brand); }
 .bstats__more .ic { width: 16px; height: 16px; }

@@ -372,7 +372,7 @@ async function seen(env, api, p) {
     // h: 최근 방문 시작 시각 40개 (접속 이력·날짜별 사용량용, metadata 1KB 안에 들어감)
     const h = (Array.isArray(old.h) ? old.h : []).slice(visit ? -39 : -40);
     if (visit) h.push(now);
-    const md = { n: u.name, f: old.f || now, last: now, v: (old.v || 0) + (visit ? 1 : 0), h };
+    const md = { n: u.name, c: String(u.church || '').slice(0, 20), f: old.f || now, last: now, v: (old.v || 0) + (visit ? 1 : 0), h };
     await env.CAL.put(key, '', { metadata: md, expirationTtl: 30 * 86400 });
     return { status: 'ok' };
   }
@@ -385,6 +385,9 @@ async function seen(env, api, p) {
       r.keys.forEach((k) => { if (k.metadata) list.push({ id: k.name.slice(5), ...k.metadata }); });
       cursor = r.list_complete ? null : r.cursor;
     } while (cursor);
+    // 부서 명단에 있는 사람인지 (입소문으로 들어온 사람 알아보기)
+    const rosters = rostersOf(env, await getConfig(env));
+    list.forEach((x) => { x.d = Object.entries(rosters).filter(([, names]) => strList(names).map(nameKey).includes(nameKey(x.n))).map(([d]) => d).join(', '); });
     list.sort((a, b) => b.last - a.last);
     return { status: 'ok', result: { now: Date.now(), list } };
   }

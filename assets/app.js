@@ -327,7 +327,7 @@
    * 화면 (UI)
    * ════════════════════════════════════════════════════════════ */
   const APP = C.appName || '일산교회 청년회';
-  const APP_VERSION = '12.10-d'; // 내 정보 맨 아래에 보임 (휴대폰이 새 버전을 받았는지 확인용)
+  const APP_VERSION = '12.10-h'; // 내 정보 맨 아래에 보임 (휴대폰이 새 버전을 받았는지 확인용)
   // 화면 밝기 (기본: 밝게)
   const darkMQ = window.matchMedia('(prefers-color-scheme: dark)');
   function applyTheme() {
@@ -2597,6 +2597,40 @@
   }
 
   /* ═══ 화면: 관리 (최고 관리자) — 부서 · 부서 관리자 · 명단 ═══ */
+  // 관리 탭 '접속 현황': 지금 접속 중(6분 안에 신호) + 최근 30일 들어온 사람
+  async function drawSeen() {
+    const box = document.getElementById('aSeen');
+    if (!box) return;
+    const r = await callApi('seen_list');
+    if (!box.isConnected) return;
+    const head = '<h2 class="wsec__title">접속 현황</h2>';
+    if (r.status !== 'ok') { box.innerHTML = `${head}<p class="hint">불러오지 못했어요: ${esc(errText(r))}</p>`; return; }
+    const { now, list = [] } = r.result || {};
+    const on = list.filter((x) => now - x.last < 6 * 60e3);
+    const off = list.filter((x) => now - x.last >= 6 * 60e3);
+    // 사용량: 날마다 들어온 사람 수 (한 사람은 하루 한 번만 셈)
+    const day0 = new Date(now); day0.setHours(0, 0, 0, 0);
+    const startOf = (ago) => day0.getTime() - ago * 86400e3;
+    const visited = (x, from, to) => (x.h || []).some((t) => t >= from && t < to) || (x.last >= from && x.last < to);
+    const dayCount = (ago, n) => list.filter((x) => visited(x, startOf(ago + n - 1), startOf(ago) + 86400e3)).length;
+    const days = Array.from({ length: 14 }, (_, i) => { const d = new Date(startOf(i)); return { label: `${d.getMonth() + 1}/${d.getDate()} ${WEEK[d.getDay()]}`, c: dayCount(i, 1) }; });
+    const max = Math.max(0, ...days.map((d) => d.c));
+    // 최근 접속 이력: 모든 사람의 방문 시작 시각을 모아 최신 50개
+    const log = list.flatMap((x) => (x.h || []).map((t) => ({ n: x.n || x.id, t }))).sort((a, b) => b.t - a.t).slice(0, 50);
+    const when = (t) => { const d = new Date(t), h = d.getHours(); return `${d.getMonth() + 1}월 ${d.getDate()}일 (${WEEK[d.getDay()]}) ${h < 12 ? '오전' : '오후'} ${h % 12 || 12}:${String(d.getMinutes()).padStart(2, '0')}`; };
+    const outside = list.filter((x) => !x.d).length;
+    const row = (x, live) => `<li class="seen__row"><i class="seen__dot${live ? ' is-on' : ''}"></i><span class="seen__who"><b>${esc(x.n || x.id)}</b><small>${x.d ? esc(x.d) : '<em class="seen__new">명단 밖</em>'}${x.c ? ` · ${esc(x.c)}` : ''}</small></span><span class="muted">${live ? '접속 중' : rel(x.last)} · ${x.v || 1}번 방문</span></li>`;
+    box.innerHTML = `${head}
+      ${outside ? `<p class="hint">부서 명단에 없는 사람 <b>${outside}명</b> (입소문으로 들어왔을 수 있어요)</p>` : ''}<div class="seen__stats">${[['지금', on.length], ['오늘', dayCount(0, 1)], ['최근 7일', dayCount(0, 7)], ['최근 30일', list.length]].map(([k, v]) => `<div><b>${v}</b><span>${k}</span></div>`).join('')}</div>
+      <h3 class="seen__sub">날짜별 들어온 사람 (최근 14일)</h3>
+      <ul class="seen__days">${days.map((d) => `<li><span>${d.label}</span><i style="width:${max ? Math.round((d.c / max) * 100) : 0}%"></i><b>${d.c}명</b></li>`).join('')}</ul>
+      <h3 class="seen__sub">사람별</h3>
+      ${list.length ? `<ul class="seen">${on.map((x) => row(x, true)).join('')}${off.map((x) => row(x, false)).join('')}</ul>` : '<p class="hint">아직 기록이 없어요</p>'}
+      ${log.length ? `<h3 class="seen__sub">최근 접속 이력</h3><ul class="seen">${log.map((e) => `<li class="seen__row"><b>${esc(e.n)}</b><span class="muted">${when(e.t)}</span></li>`).join('')}</ul>` : ''}
+      <button type="button" class="link-btn" id="aSeenRe">새로고침</button>`;
+    document.getElementById('aSeenRe').onclick = drawSeen;
+  }
+
   async function viewAdmin() {
     if (!isAdmin()) return viewAdminOnly('관리');
     $app.innerHTML = `${pageHead('관리', '부서와 부서 관리자, 부서 명단을 정해요')}${skeletonCards(2)}`;
@@ -2608,6 +2642,7 @@
     if (!depts.length) depts = ['믿음부', '소망부', '사랑부', '진리부', '충성부', '겸손부', '순종부'];
     $app.innerHTML = `
       ${pageHead('관리', '부서와 부서 관리자, 부서 명단을 정해요')}
+      <section class="card wsec" id="aSeen"><h2 class="wsec__title">접속 현황</h2><p class="hint">불러오는 중…</p></section>
       <section class="card wsec">
         <h2 class="wsec__title">부서 목록</h2>
         <p class="hint">쉼표로 구분해요. 순서대로 보여요.</p>
@@ -2631,6 +2666,7 @@
       }).join('');
     };
     draw();
+    drawSeen();
     document.getElementById('aDepts').addEventListener('change', draw);
     document.getElementById('aSave').onclick = async (e) => {
       const b = e.currentTarget;
@@ -4415,6 +4451,17 @@
       if (was !== isAdmin() && cur === 'attendance') route();
     });
   }
+
+  // 접속 신호: 로그인한 채 앱을 보고 있는 동안 5분마다 한 번 (관리 탭 '접속 현황'용)
+  let pingAt = 0;
+  const ping = () => {
+    if (!auth.hash || document.hidden || Date.now() - pingAt < 4.5 * 60e3) return;
+    pingAt = Date.now();
+    callApi('seen_ping').catch(() => {});
+  };
+  setTimeout(ping, 3000);
+  setInterval(ping, 60e3);
+  document.addEventListener('visibilitychange', ping);
 
   // 새 버전 자동 적용: 휴대폰에 설치한 앱은 켜 둔 채로 두면 새 버전이 올라와도 그대로라서,
   // 앱 화면으로 돌아올 때(5분에 한 번까지) app.js가 바뀌었는지 보고, 바뀌었으면 쓰던 글이 없을 때 새로고침

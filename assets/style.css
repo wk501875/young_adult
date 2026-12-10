@@ -1471,7 +1471,7 @@ h1, h2, h3, .sheet__title { text-wrap: balance; }
 .icon-btn, .cmt__del, .vbar__x, .vdot, .vtag { position: relative; }
 .icon-btn::after, .cmt__del::after, .vbar__x::after { content: ""; position: absolute; inset: -7px; }
 .vdot::after { content: ""; position: absolute; inset: -4px; }
-.vtag::after { content: ""; position: absolute; inset: -9px -3px; }
+.vtag::after { content: ""; position: absolute; inset: -3px -3px; }
 /* 누를 때 같은 느낌 (0.96) */
 .chip, .icon-btn, .seg button, .vdot, .bchap, .bbook { transition-property: background-color, border-color, color, box-shadow, transform; transition-duration: .15s; }
 .chip:active, .icon-btn:active, .seg button:active, .vdot:active, .bchap:active, .bbook:active { transform: scale(.96); }

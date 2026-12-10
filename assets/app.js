@@ -398,7 +398,8 @@
 .c-${k}{color:${c.ink}}[data-theme="dark"] .c-${k}{color:${c.base}}
 .cal__dots .t-${k},.evt__bar.t-${k},.ddot.t-${k}{background:${c.strong}}
 .story.t-${k}{color:${c.strong}}
-.ev-${k}{--ev:${c.strong};--ev-soft:color-mix(in srgb,${c.base} 40%,transparent)}`;
+.ev-${k}{--ev:${c.strong};--ev-soft:color-mix(in srgb,${c.base} 40%,transparent)}
+[data-theme="dark"] .ev-${k}{--ev:${c.base};--ev-soft:color-mix(in srgb,${c.strong} 24%,transparent)}`;
     }).join('\n');
     const el = document.createElement('style');
     el.id = 'deptColors';

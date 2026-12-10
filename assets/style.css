@@ -155,7 +155,7 @@ img { max-width: 100%; display: block; }
 .nav a[aria-current="page"] { background: var(--brand-soft); color: var(--brand); font-weight: 600; }
 .badge {
   margin-left: auto; min-width: 22px; height: 22px; padding: 0 7px; border-radius: 999px; display: grid; place-items: center;
-  background: var(--brand); color: #fff; font-size: 12px; font-weight: 600; font-variant-numeric: tabular-nums;
+  background: var(--brand); color: var(--brand-ink); font-size: 12px; font-weight: 600; font-variant-numeric: tabular-nums;
 }
 .nav-group { padding: 8px 0 6px; }
 .nav-group__head {
@@ -227,10 +227,10 @@ img { max-width: 100%; display: block; }
 .cal__d:disabled { color: var(--text-3); font-weight: 500; cursor: default; }
 @media (hover: hover) { .cal__d:not(:disabled):hover { background: var(--surface-3); } }
 .cal__d.is-today { box-shadow: inset 0 0 0 1.5px var(--brand); }
-.cal__d.is-on { background: var(--brand); color: #fff; }
+.cal__d.is-on { background: var(--brand); color: var(--brand-ink); }
 .cal__dots { position: absolute; bottom: 5px; display: flex; gap: 2px; }
 .cal__dots i { width: 4px; height: 4px; border-radius: 50%; }
-.cal__d.is-on .cal__dots i { background: #fff !important; }
+.cal__d.is-on .cal__dots i { background: var(--brand-ink) !important; }
 .evts { display: grid; gap: 8px; margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--line); }
 .evt { display: flex; gap: 10px; padding: 8px; margin: 0 -8px; border-radius: 10px; }
 @media (hover: hover) { .evt:hover { background: var(--surface-2); } }
@@ -326,7 +326,7 @@ em[class^="c-"] { font-style: normal; font-weight: 600; }
 .cal__dots .t-green, .evt__bar.t-green, .ddot.t-green { background: var(--green); }
 .cal__dots .t-rose, .evt__bar.t-rose, .ddot.t-rose { background: var(--rose); }
 .tag { display: inline-flex; align-items: center; height: 24px; padding: 0 9px; border-radius: 7px; font-size: 12.5px; font-weight: 600; white-space: nowrap; }
-.tag--new { background: var(--brand); color: #fff; margin-left: auto; }
+.tag--new { background: var(--brand); color: var(--brand-ink); margin-left: auto; }
 
 /* 입력 */
 .field { display: grid; gap: 6px; }
@@ -369,7 +369,7 @@ em[class^="c-"] { font-style: normal; font-weight: 600; }
 .chips::-webkit-scrollbar { display: none; }
 .chip { flex: none; height: 36px; padding: 0 14px; border-radius: 999px; border: 1px solid var(--line-2); background: var(--surface); font-size: 14px; font-weight: 600; color: var(--text-2); transition: background-color .15s, border-color .15s, color .15s; }
 @media (hover: hover) { .chip:hover { border-color: var(--text-3); } }
-.chip[aria-pressed="true"] { background: var(--brand); border-color: var(--brand); color: #fff; }
+.chip[aria-pressed="true"] { background: var(--brand); border-color: var(--brand); color: var(--brand-ink); }
 .seg { display: inline-flex; padding: 3px; gap: 2px; border-radius: 12px; background: var(--surface-3); flex: none; }
 .seg button { height: 38px; padding: 0 14px; border: 0; border-radius: 9px; background: transparent; font-size: 14px; font-weight: 600; color: var(--text-2); transition: background .15s, color .15s; }
 .seg button[aria-pressed="true"] { background: var(--surface); color: var(--text); box-shadow: 0 1px 3px rgba(16, 24, 40, .12); }
@@ -426,11 +426,11 @@ em[class^="c-"] { font-style: normal; font-weight: 600; }
 .story__name { position: absolute; left: 12px; right: 12px; bottom: 12px; display: grid; line-height: 1.3; color: #fff; }
 .story__name b { font-size: 15.5px; letter-spacing: 0; }
 .story__name small { font-size: 12px; opacity: .85; }
-.story__badge { position: absolute; top: 10px; left: 10px; padding: 3px 8px; border-radius: 8px; background: var(--brand); color: #fff; font-size: 11.5px; font-weight: 600; }
+.story__badge { position: absolute; top: 10px; left: 10px; padding: 3px 8px; border-radius: 8px; background: var(--brand); color: var(--brand-ink); font-size: 11.5px; font-weight: 600; }
 .story[aria-pressed="true"] { box-shadow: 0 0 0 3px var(--bg), 0 0 0 5px var(--brand); }
 .story--add { display: grid; place-content: center; justify-items: center; gap: 10px; background: var(--surface); color: var(--text); border: 1.5px dashed var(--line-2); box-shadow: none; }
 .story--add b { font-size: 14px; }
-.story__plus { display: grid; place-items: center; width: 46px; height: 46px; border-radius: 50%; background: var(--brand); color: #fff; }
+.story__plus { display: grid; place-items: center; width: 46px; height: 46px; border-radius: 50%; background: var(--brand); color: var(--brand-ink); }
 .story__plus .ic { width: 22px; height: 22px; stroke-width: 2.2; }
 .story--sk { background: var(--surface); }
 .story--sk .sk { position: absolute; inset: 0; height: auto; border-radius: 0; }
@@ -550,7 +550,7 @@ mark { background: color-mix(in srgb, var(--sun) 35%, transparent); color: inher
 .cmt-form__box { min-width: 0; }
 /* 한 줄 높이로 시작, 다섯 줄까지만 늘어남 (휴대폰 기본 textarea 높이가 제각각이라 직접 정함) */
 .cmt-form textarea { flex: 1; display: block; width: 100%; min-width: 0; height: 34px; min-height: 34px; max-height: 120px; padding: 6px 0; border: 0; outline: none; resize: none; overflow-y: auto; background: transparent; font-size: 16px; line-height: 22px; }
-.cmt-form__send { display: grid; place-items: center; width: 36px; height: 36px; border: 0; border-radius: 11px; background: var(--brand); color: #fff; transition: opacity .15s; }
+.cmt-form__send { display: grid; place-items: center; width: 36px; height: 36px; border: 0; border-radius: 11px; background: var(--brand); color: var(--brand-ink); transition: opacity .15s; }
 .cmt-form__send:disabled { opacity: .3; cursor: default; }
 .cmt-form__send .ic { width: 18px; height: 18px; }
 .pager { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 14px; }
@@ -614,7 +614,7 @@ mark { background: color-mix(in srgb, var(--sun) 35%, transparent); color: inher
 .stepper__dot { position: relative; display: grid; place-items: center; width: 30px; height: 30px; border-radius: 50%; border: 2px solid var(--line-2); background: var(--surface); color: var(--text-3); font-size: 13px; font-weight: 600; transition: background-color .25s var(--ease), border-color .25s var(--ease), color .25s var(--ease); }
 .stepper__dot .ic { position: absolute; width: 16px; height: 16px; stroke-width: 2.6; opacity: 0; transform: scale(.6); transition: opacity .25s var(--ease), transform .25s var(--ease); }
 .stepper li.on .stepper__dot { background: var(--brand); border-color: var(--brand); color: transparent; }
-.stepper li.on .stepper__dot .ic { opacity: 1; transform: none; color: #fff; }
+.stepper li.on .stepper__dot .ic { opacity: 1; transform: none; color: var(--brand-ink); }
 .stepper__label { font-size: 12.5px; font-weight: 600; color: var(--text-3); }
 .stepper li.on .stepper__label { color: var(--text); }
 #formError { margin: 0 auto 12px; }
@@ -861,7 +861,7 @@ body.locked .main > * { max-width: none; }
 .mcal__n { align-self: flex-start; margin: 0 6px 2px; min-width: 24px; height: 24px; padding: 0 5px; display: grid; place-items: center; border-radius: 8px; font-size: 13px; font-weight: 600; font-variant-numeric: tabular-nums; }
 .mcal__d.sun .mcal__n { color: var(--rose-ink); }
 .mcal__d.sat .mcal__n { color: var(--brand); }
-.mcal__d.is-today .mcal__n { background: var(--brand); color: #fff; }
+.mcal__d.is-today .mcal__n { background: var(--brand); color: var(--brand-ink); }
 .ev {
   display: block; height: 22px; margin: 0 -1px; padding: 0 6px; border: 0; background: var(--ev-soft); color: var(--ev);
   font-size: 12px; font-weight: 600; line-height: 22px; text-align: left; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
@@ -1434,7 +1434,7 @@ html.is-locked, html.is-locked body { overflow: hidden; overscroll-behavior: non
 .tdic__cho { display: flex; gap: 8px; margin: 2px -2px 12px; padding: 2px; overflow-x: auto; scrollbar-width: none; -webkit-overflow-scrolling: touch; }
 .tdic__cho::-webkit-scrollbar { display: none; }
 .tdic__cho .chip { flex: none; width: 44px; height: 44px; min-width: 0; padding: 0; justify-content: center; border-radius: 50%; border: 1px solid var(--line); background: var(--surface); font-size: 15px; }
-.tdic__cho .chip[aria-pressed="true"] { background: var(--brand); border-color: var(--brand); color: #fff; }
+.tdic__cho .chip[aria-pressed="true"] { background: var(--brand); border-color: var(--brand); color: var(--brand-ink); }
 .tdic__guide { margin-top: 8px; font-size: 14.5px; line-height: 1.6; color: var(--text-3); word-break: keep-all; }
 .tdic__hint--gap { margin-top: 16px; }
 /* 성경사전 탭: 카드 없이 깔끔하게, 결과만 흰 판 위에 */

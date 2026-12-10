@@ -327,7 +327,7 @@
    * 화면 (UI)
    * ════════════════════════════════════════════════════════════ */
   const APP = C.appName || '일산교회 청년회';
-  const APP_VERSION = '12.10-j'; // 내 정보 맨 아래에 보임 (휴대폰이 새 버전을 받았는지 확인용)
+  const APP_VERSION = '12.10-k'; // 내 정보 맨 아래에 보임 (휴대폰이 새 버전을 받았는지 확인용)
   // 화면 밝기 (기본: 밝게)
   const darkMQ = window.matchMedia('(prefers-color-scheme: dark)');
   function applyTheme() {
@@ -398,7 +398,8 @@
 .c-${k}{color:${c.ink}}[data-theme="dark"] .c-${k}{color:${c.base}}
 .cal__dots .t-${k},.evt__bar.t-${k},.ddot.t-${k}{background:${c.strong}}
 .story.t-${k}{color:${c.strong}}
-.ev-${k}{--ev:${c.strong};--ev-soft:color-mix(in srgb,${c.base} 40%,transparent)}`;
+.ev-${k}{--ev:${c.strong};--ev-soft:color-mix(in srgb,${c.base} 40%,transparent)}
+[data-theme="dark"] .ev-${k}{--ev:${c.base};--ev-soft:color-mix(in srgb,${c.strong} 24%,transparent)}`;
     }).join('\n');
     const el = document.createElement('style');
     el.id = 'deptColors';

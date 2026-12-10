@@ -1490,3 +1490,11 @@ p, .btext p, .tdic__item p, .tguide { text-wrap: pretty; }
 .seen__dot { flex: none; width: 8px; height: 8px; border-radius: 50%; background: var(--line-2); }
 .seen__dot.is-on { background: var(--green, #2f9e5b); }
 .seen__sub { margin: 16px 0 0; font-size: 15px; font-weight: 600; }
+.seen__stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin: 8px 0 4px; }
+.seen__stats div { display: grid; justify-items: center; gap: 2px; padding: 12px 4px; border-radius: 12px; background: var(--surface-2); }
+.seen__stats b { font-size: 22px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.seen__stats span { font-size: 12.5px; color: var(--text-3); }
+.seen__days { list-style: none; margin: 8px 0 0; padding: 0; display: grid; gap: 6px; }
+.seen__days li { display: grid; grid-template-columns: 64px 1fr 40px; align-items: center; gap: 8px; font-size: 13px; color: var(--text-2); }
+.seen__days i { display: block; height: 8px; min-width: 2px; border-radius: 4px; background: var(--brand); }
+.seen__days b { text-align: right; font-weight: 600; font-variant-numeric: tabular-nums; color: var(--text); }

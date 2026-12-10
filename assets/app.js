@@ -327,7 +327,7 @@
    * 화면 (UI)
    * ════════════════════════════════════════════════════════════ */
   const APP = C.appName || '일산교회 청년회';
-  const APP_VERSION = '12.10-f'; // 내 정보 맨 아래에 보임 (휴대폰이 새 버전을 받았는지 확인용)
+  const APP_VERSION = '12.10-g'; // 내 정보 맨 아래에 보임 (휴대폰이 새 버전을 받았는지 확인용)
   // 화면 밝기 (기본: 밝게)
   const darkMQ = window.matchMedia('(prefers-color-scheme: dark)');
   function applyTheme() {
@@ -2608,12 +2608,22 @@
     const { now, list = [] } = r.result || {};
     const on = list.filter((x) => now - x.last < 6 * 60e3);
     const off = list.filter((x) => now - x.last >= 6 * 60e3);
+    // 사용량: 날마다 들어온 사람 수 (한 사람은 하루 한 번만 셈)
+    const day0 = new Date(now); day0.setHours(0, 0, 0, 0);
+    const startOf = (ago) => day0.getTime() - ago * 86400e3;
+    const visited = (x, from, to) => (x.h || []).some((t) => t >= from && t < to) || (x.last >= from && x.last < to);
+    const dayCount = (ago, n) => list.filter((x) => visited(x, startOf(ago + n - 1), startOf(ago) + 86400e3)).length;
+    const days = Array.from({ length: 14 }, (_, i) => { const d = new Date(startOf(i)); return { label: `${d.getMonth() + 1}/${d.getDate()} ${WEEK[d.getDay()]}`, c: dayCount(i, 1) }; });
+    const max = Math.max(0, ...days.map((d) => d.c));
     // 최근 접속 이력: 모든 사람의 방문 시작 시각을 모아 최신 50개
     const log = list.flatMap((x) => (x.h || []).map((t) => ({ n: x.n || x.id, t }))).sort((a, b) => b.t - a.t).slice(0, 50);
     const when = (t) => { const d = new Date(t), h = d.getHours(); return `${d.getMonth() + 1}월 ${d.getDate()}일 (${WEEK[d.getDay()]}) ${h < 12 ? '오전' : '오후'} ${h % 12 || 12}:${String(d.getMinutes()).padStart(2, '0')}`; };
     const row = (x, live) => `<li class="seen__row"><i class="seen__dot${live ? ' is-on' : ''}"></i><b>${esc(x.n || x.id)}</b><span class="muted">${live ? '접속 중' : rel(x.last)} · ${x.v || 1}번 방문</span></li>`;
     box.innerHTML = `${head}
-      <p class="hint">지금 접속 중 <b>${on.length}명</b> · 최근 30일 <b>${list.length}명</b></p>
+      <div class="seen__stats">${[['지금', on.length], ['오늘', dayCount(0, 1)], ['최근 7일', dayCount(0, 7)], ['최근 30일', list.length]].map(([k, v]) => `<div><b>${v}</b><span>${k}</span></div>`).join('')}</div>
+      <h3 class="seen__sub">날짜별 들어온 사람 (최근 14일)</h3>
+      <ul class="seen__days">${days.map((d) => `<li><span>${d.label}</span><i style="width:${max ? Math.round((d.c / max) * 100) : 0}%"></i><b>${d.c}명</b></li>`).join('')}</ul>
+      <h3 class="seen__sub">사람별</h3>
       ${list.length ? `<ul class="seen">${on.map((x) => row(x, true)).join('')}${off.map((x) => row(x, false)).join('')}</ul>` : '<p class="hint">아직 기록이 없어요</p>'}
       ${log.length ? `<h3 class="seen__sub">최근 접속 이력</h3><ul class="seen">${log.map((e) => `<li class="seen__row"><b>${esc(e.n)}</b><span class="muted">${when(e.t)}</span></li>`).join('')}</ul>` : ''}
       <button type="button" class="link-btn" id="aSeenRe">새로고침</button>`;

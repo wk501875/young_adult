@@ -369,8 +369,8 @@ async function seen(env, api, p) {
     const now = Date.now();
     const old = (await env.CAL.getWithMetadata(key)).metadata || {};
     const visit = !old.last || now - old.last > 30 * 60e3;
-    // h: 최근 방문 시작 시각 15개 (접속 이력용)
-    const h = (Array.isArray(old.h) ? old.h : []).slice(visit ? -14 : -15);
+    // h: 최근 방문 시작 시각 40개 (접속 이력·날짜별 사용량용, metadata 1KB 안에 들어감)
+    const h = (Array.isArray(old.h) ? old.h : []).slice(visit ? -39 : -40);
     if (visit) h.push(now);
     const md = { n: u.name, f: old.f || now, last: now, v: (old.v || 0) + (visit ? 1 : 0), h };
     await env.CAL.put(key, '', { metadata: md, expirationTtl: 30 * 86400 });

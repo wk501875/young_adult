@@ -1489,3 +1489,4 @@ p, .btext p, .tdic__item p, .tguide { text-wrap: pretty; }
 .seen__row .muted { margin-left: auto; font-size: 13px; font-variant-numeric: tabular-nums; }
 .seen__dot { flex: none; width: 8px; height: 8px; border-radius: 50%; background: var(--line-2); }
 .seen__dot.is-on { background: var(--green, #2f9e5b); }
+.seen__sub { margin: 16px 0 0; font-size: 15px; font-weight: 600; }

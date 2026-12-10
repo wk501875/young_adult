@@ -274,7 +274,7 @@ img { max-width: 100%; display: block; }
 
 /* ─── 기본 조각 ─────────────────────────────── */
 .page-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 12px; margin: 4px auto 18px; }
-.page-head h1 { margin: 0; font-size: 30px; line-height: 1.2; letter-spacing: -0.03em; font-weight: 700; }
+.page-head h1 { margin: 0; font-size: 30px; line-height: 1.2; letter-spacing: -0.03em; font-weight: 600; }
 .page-head p { margin: 4px 0 0; color: var(--text-2); font-size: 15px; }
 @media (max-width: 860px) { .page-head h1 { font-size: 24px; } }
 
@@ -437,7 +437,7 @@ em[class^="c-"] { font-style: normal; font-weight: 600; }
 @media (max-width: 560px) { .story { width: 108px; height: 148px; border-radius: 16px; } .story__plus { width: 40px; height: 40px; } }
 
 .welcome { position: relative; padding: 22px 22px 16px; margin-bottom: 22px; overflow: hidden; }
-.welcome__title { position: relative; margin: 0; font-size: 26px; line-height: 1.25; font-weight: 700; letter-spacing: -0.03em; }
+.welcome__title { position: relative; margin: 0; font-size: 26px; line-height: 1.25; font-weight: 600; letter-spacing: -0.03em; }
 .welcome__sub { position: relative; margin: 2px 0 16px; color: var(--text-2); font-size: 15px; }
 .welcome__sub b { color: var(--brand); }
 .composer { display: flex; align-items: center; gap: 12px; }
@@ -506,7 +506,7 @@ mark { background: color-mix(in srgb, var(--sun) 35%, transparent); color: inher
 .detail { padding: 26px 28px 24px; }
 @media (max-width: 560px) { .detail { padding: 20px 18px; } }
 .detail__tags:empty { display: none; }
-.detail__title { margin: 10px 0 14px; font-size: 26px; line-height: 1.3; letter-spacing: -0.03em; font-weight: 700; }
+.detail__title { margin: 10px 0 14px; font-size: 26px; line-height: 1.3; letter-spacing: -0.03em; font-weight: 600; }
 .detail__by { display: flex; align-items: center; gap: 12px; padding-bottom: 18px; border-bottom: 1px solid var(--line); }
 .detail__by div { display: grid; line-height: 1.35; }
 .detail__by b { font-size: 15px; }
@@ -826,7 +826,7 @@ body.locked .main > * { max-width: none; }
 [data-theme="dark"] .ev-blue { --ev: #a3b0f2; --ev-soft: #1f2340; }
 
 .cal-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 12px; margin: 4px auto 14px; flex-wrap: wrap; }
-.cal-head h1 { margin: 0; font-size: 28px; font-weight: 700; letter-spacing: -0.03em; }
+.cal-head h1 { margin: 0; font-size: 28px; font-weight: 600; letter-spacing: -0.03em; }
 .cal-head h1 span { color: var(--text-3); font-weight: 600; }
 .cal-head__theme { display: flex; align-items: center; flex-wrap: wrap; gap: 6px 10px; margin: 6px 0 0; font-size: 15px; font-weight: 600; color: var(--brand); }
 .cal-head__theme:empty { display: none; }
@@ -1095,7 +1095,7 @@ button.evt { width: calc(100% + 16px); border: 0; background: none; font: inheri
 .post__badge { position: absolute; right: 12px; top: 12px; }
 .post--photo .post__foot { margin: 14px 4px 0; padding: 10px 0 12px; }
 .post__foot > span:not(.post__go):not(.post__loading) { padding: 4px 10px; border-radius: 9px; background: var(--surface-2); border: 1px solid var(--line); }
-.post__title { font-size: 19px; font-weight: 700; letter-spacing: -0.02em; }
+.post__title { font-size: 19px; font-weight: 600; letter-spacing: -0.02em; }
 
 /* 휴대폰 아래 탭: 떠 있는 먹색 알약 */
 @media (max-width: 860px) {
@@ -1249,7 +1249,7 @@ body.no-panel .main > * { max-width: 1040px; }
 .bread__body { padding: 4px 18px 16px; border-top: 1px solid var(--line); }
 .btext h4 { margin: 16px 0 6px; font-size: 15px; color: var(--brand); }
 .btext p { margin: 0 0 6px; font-size: var(--bfs, 16.5px); line-height: 1.85; word-break: keep-all; }
-.btext sup { margin-right: 5px; font-size: 11px; font-weight: 700; color: var(--text-3); vertical-align: 4px; }
+.btext sup { margin-right: 5px; font-size: 11px; font-weight: 600; color: var(--text-3); vertical-align: 4px; }
 .bread__done { width: 100%; margin-top: 12px; justify-content: center; }
 .bday__back { display: flex; justify-content: center; margin-top: 12px; }
 .bstats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; padding: 16px; }
@@ -1390,7 +1390,7 @@ html.is-locked, html.is-locked body { overflow: hidden; overscroll-behavior: non
 .sheet { overscroll-behavior: contain; }
 .sheet-backdrop { touch-action: none; }
 /* 토브성경 자료: 소제목 · 단추 줄 · 설교 목록 · 책 소개 · 성경사전 */
-.btext .bsub { margin: 18px 0 6px; font-size: calc(var(--bfs, 17px) * .88); font-weight: 700; color: var(--brand); letter-spacing: 0; }
+.btext .bsub { margin: 18px 0 6px; font-size: calc(var(--bfs, 17px) * .88); font-weight: 600; color: var(--brand); letter-spacing: 0; }
 .btext .bsub:first-child { margin-top: 2px; }
 .tovrow { display: flex; flex-wrap: wrap; gap: 8px; margin: 14px 0 4px; }
 .tovrow:empty { display: none; }
@@ -1407,7 +1407,7 @@ html.is-locked, html.is-locked body { overflow: hidden; overscroll-behavior: non
 .tsm__au { flex: none; display: inline-flex; align-items: center; gap: 4px; padding: 6px 10px; border-radius: 999px; border: 1px solid var(--line-2); font-size: 12.5px; color: var(--text-2); text-decoration: none; }
 .tsm__au .ic { width: 14px; height: 14px; }
 .tbook__meta { margin: 0 0 6px; font-size: 13.5px; color: var(--text-3); }
-.tguide__h { margin: 18px 0 6px; font-size: 15.5px; font-weight: 700; }
+.tguide__h { margin: 18px 0 6px; font-size: 15.5px; font-weight: 600; }
 .tguide { margin: 0; font-size: 15px; line-height: 1.7; color: var(--text-2); white-space: pre-line; }
 .tdic__q { width: 100%; margin-bottom: 12px; }
 .tdic__hint { margin: 4px 0 10px; font-size: 13.5px; color: var(--text-3); }
@@ -1416,11 +1416,11 @@ html.is-locked, html.is-locked body { overflow: hidden; overscroll-behavior: non
 .tdic__rows { list-style: none; margin: 0; padding: 0; }
 .tdic__rows li + li { border-top: 1px solid var(--line); }
 .tdic__rows button { display: block; width: 100%; padding: 11px 2px; text-align: left; background: none; border: 0; color: inherit; font: inherit; cursor: pointer; }
-.tdic__rows b { display: block; font-size: 15.5px; font-weight: 700; }
+.tdic__rows b { display: block; font-size: 15.5px; font-weight: 600; }
 .tdic__rows span { display: block; margin-top: 2px; font-size: 13.5px; line-height: 1.5; color: var(--text-3); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .tdic__back { margin-bottom: 6px; }
 .tdic__item + .tdic__item { margin-top: 18px; padding-top: 16px; border-top: 1px solid var(--line); }
-.tdic__item h3 { margin: 0 0 6px; font-size: 17px; font-weight: 700; }
+.tdic__item h3 { margin: 0 0 6px; font-size: 17px; font-weight: 600; }
 .tdic__item h3 small { font-size: 13px; font-weight: 500; color: var(--text-3); }
 .tdic__item p { margin: 0; font-size: 15px; line-height: 1.7; color: var(--text-2); white-space: pre-line; }
 .vbar__dic { margin-left: auto; display: inline-flex; align-items: center; gap: 4px; height: 30px; padding: 0 10px; border: 1px solid var(--line-2); border-radius: 999px; background: var(--surface); font-size: 13px; font-weight: 600; color: var(--brand); }
@@ -1447,7 +1447,7 @@ html.is-locked, html.is-locked body { overflow: hidden; overscroll-behavior: non
 .bhead { margin-bottom: 14px; }
 .seg--bible { padding: 0; gap: 4px; background: transparent; margin-bottom: 16px; }
 .seg--bible button { height: 46px; border-radius: 14px; font-size: 15.5px; color: var(--text-3); }
-.seg--bible button[aria-pressed="true"] { background: var(--surface); color: var(--text); font-weight: 700; box-shadow: 0 1px 4px rgba(16, 24, 40, .08); }
+.seg--bible button[aria-pressed="true"] { background: var(--surface); color: var(--text); font-weight: 600; box-shadow: 0 1px 4px rgba(16, 24, 40, .08); }
 .bstats__back { margin: -4px 0 8px; background: none; border: 0; cursor: pointer; }
 .bstats__more { grid-column: 1 / -1; width: 100%; background: none; border: 0; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 2px; margin-top: 6px; padding-top: 12px; border-top: 1px solid var(--line); font-size: 14px; font-weight: 600; color: var(--brand); }
 .bstats__more .ic { width: 16px; height: 16px; }

@@ -287,7 +287,7 @@ img { max-width: 100%; display: block; }
   transition: background .15s, border-color .15s, transform .08s, opacity .15s, box-shadow .15s;
 }
 @media (hover: hover) { .btn:hover { background: var(--surface-3); } }
-.btn:active { transform: scale(.98); }
+.btn:active { transform: scale(.96); }
 .btn:disabled { opacity: .5; cursor: default; transform: none; }
 .btn .ic { width: 18px; height: 18px; }
 .btn--primary { background: var(--brand); border-color: var(--brand); color: var(--brand-ink); }
@@ -1465,3 +1465,19 @@ h1, h2, h3, .sheet__title { text-wrap: balance; }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; scroll-behavior: auto !important; }
 }
+
+/* ─── 디테일 다듬기 (make-interfaces-feel-better) ─── */
+/* 작은 단추: 보이는 크기는 그대로, 눌리는 범위만 넓게 */
+.icon-btn, .cmt__del, .vbar__x, .vdot, .vtag { position: relative; }
+.icon-btn::after, .cmt__del::after, .vbar__x::after { content: ""; position: absolute; inset: -7px; }
+.vdot::after { content: ""; position: absolute; inset: -4px; }
+.vtag::after { content: ""; position: absolute; inset: -9px -3px; }
+/* 누를 때 같은 느낌 (0.96) */
+.chip, .icon-btn, .seg button, .vdot, .bchap, .bbook { transition-property: background-color, border-color, color, box-shadow, transform; transition-duration: .15s; }
+.chip:active, .icon-btn:active, .seg button:active, .vdot:active, .bchap:active, .bbook:active { transform: scale(.96); }
+/* 사진 가장자리에 아주 옅은 테두리 */
+.post__cover img, .gallery__item img, .alb-pic img, .alb__pic img, .raw-html img, .photo img { outline: 1px solid oklch(0 0 0 / .1); outline-offset: -1px; }
+[data-theme="dark"] :is(.post__cover, .gallery__item, .alb-pic, .alb__pic, .raw-html, .photo) img { outline-color: oklch(1 0 0 / .1); }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) :is(.post__cover, .gallery__item, .alb-pic, .alb__pic, .raw-html, .photo) img { outline-color: oklch(1 0 0 / .1); } }
+/* 긴 글: 끝줄에 한 단어만 남지 않게 */
+p, .btext p, .tdic__item p, .tguide { text-wrap: pretty; }

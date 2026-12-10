@@ -327,7 +327,7 @@
    * 화면 (UI)
    * ════════════════════════════════════════════════════════════ */
   const APP = C.appName || '일산교회 청년회';
-  const APP_VERSION = '12.10-h'; // 내 정보 맨 아래에 보임 (휴대폰이 새 버전을 받았는지 확인용)
+  const APP_VERSION = '12.10-i'; // 내 정보 맨 아래에 보임 (휴대폰이 새 버전을 받았는지 확인용)
   // 화면 밝기 (기본: 밝게)
   const darkMQ = window.matchMedia('(prefers-color-scheme: dark)');
   function applyTheme() {
@@ -2621,7 +2621,7 @@
     const outside = list.filter((x) => !x.d).length;
     const row = (x, live) => `<li class="seen__row"><i class="seen__dot${live ? ' is-on' : ''}"></i><span class="seen__who"><b>${esc(x.n || x.id)}</b><small>${x.d ? esc(x.d) : '<em class="seen__new">명단 밖</em>'}${x.c ? ` · ${esc(x.c)}` : ''}</small></span><span class="muted">${live ? '접속 중' : rel(x.last)} · ${x.v || 1}번 방문</span></li>`;
     box.innerHTML = `${head}
-      ${outside ? `<p class="hint">부서 명단에 없는 사람 <b>${outside}명</b> (입소문으로 들어왔을 수 있어요)</p>` : ''}<div class="seen__stats">${[['지금', on.length], ['오늘', dayCount(0, 1)], ['최근 7일', dayCount(0, 7)], ['최근 30일', list.length]].map(([k, v]) => `<div><b>${v}</b><span>${k}</span></div>`).join('')}</div>
+      ${outside ? `<p class="hint">부서 명단에 없는 사람 <b>${outside}명</b></p>` : ''}<div class="seen__stats">${[['지금', on.length], ['오늘', dayCount(0, 1)], ['최근 7일', dayCount(0, 7)], ['최근 30일', list.length]].map(([k, v]) => `<div><b>${v}</b><span>${k}</span></div>`).join('')}</div>
       <h3 class="seen__sub">날짜별 들어온 사람 (최근 14일)</h3>
       <ul class="seen__days">${days.map((d) => `<li><span>${d.label}</span><i style="width:${max ? Math.round((d.c / max) * 100) : 0}%"></i><b>${d.c}명</b></li>`).join('')}</ul>
       <h3 class="seen__sub">사람별</h3>

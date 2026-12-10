@@ -224,7 +224,7 @@
   async function fetchPage(page) {
     const B = C.board;
     const r = await callApi('board_post', { ...B.listParams, [B.pageParam]: page, [B.limitParam]: B.pageSize });
-    if (r.status !== 'ok') return { error: r.status === 'not' ? (auth.hash ? '게시글이 없습니다' : '로그인이 필요해요') : String(r.result || '알 수 없는 오류') };
+    if (r.status !== 'ok') return { error: r.status === 'not' ? (auth.hash ? '글을 찾지 못했어요. 지워졌을 수 있어요' : '로그인이 필요해요') : String(r.result || '알 수 없는 오류') };
     return { rows: rowsOf(r).map(normPost).filter((p) => p.id) };
   }
 
@@ -327,7 +327,7 @@
    * 화면 (UI)
    * ════════════════════════════════════════════════════════════ */
   const APP = C.appName || '일산교회 청년회';
-  const APP_VERSION = '12.10-a'; // 내 정보 맨 아래에 보임 (휴대폰이 새 버전을 받았는지 확인용)
+  const APP_VERSION = '12.10-b'; // 내 정보 맨 아래에 보임 (휴대폰이 새 버전을 받았는지 확인용)
   // 화면 밝기 (기본: 밝게)
   const darkMQ = window.matchMedia('(prefers-color-scheme: dark)');
   function applyTheme() {

@@ -49,7 +49,7 @@ async function relay(path, init) {
   try {
     res = await fetch(BASE + path, { method: 'POST', ...init, headers: { 'User-Agent': UA, ...(init.headers || {}) } });
   } catch {
-    return { status: 'error', result: 'API 서버에 연결하지 못했습니다' };
+    return { status: 'error', result: '교회 서버에 연결하지 못했어요. 잠시 뒤 다시 해 주세요' };
   }
   // 토큰 불일치 때 API가 HTTP 500을 주므로, 화면에는 항상 200으로 넘기고 status로 판단
   const text = await res.text();
@@ -74,7 +74,7 @@ async function login(env, p) {
       }),
     });
   } catch {
-    return { status: 'error', result: 'API 서버에 연결하지 못했습니다' };
+    return { status: 'error', result: '교회 서버에 연결하지 못했어요. 잠시 뒤 다시 해 주세요' };
   }
   const text = await res.text();
   let hash = '';
@@ -104,7 +104,7 @@ async function me(env, p) {
     body: JSON.stringify({ dev_name: DEV_NAME, tokenId: env.JBCH_TOKEN, hash: p.hash }),
   });
   const u = r && r.result && typeof r.result === 'object' ? r.result : null;
-  if (r.status !== 'ok' || !u) return { status: r.status || 'error', result: typeof r.result === 'string' ? r.result : '회원 정보를 찾지 못했습니다' };
+  if (r.status !== 'ok' || !u) return { status: r.status || 'error', result: typeof r.result === 'string' ? r.result : '회원 정보를 찾지 못했어요. 다시 로그인해 주세요' };
   const userid = String(u.userid || '');
   // 깨사모 프로필 사진 (항목 이름이 정해져 있지 않아 사진 주소처럼 생긴 값을 찾음)
   const picKey = Object.keys(u).find((k) => /pic|photo|img|profile/i.test(k) && /^https:\/\//.test(String(u[k] || '')));
@@ -740,8 +740,8 @@ const CH_ID = '86';
 const REACT_BOARDS = ['2122', '7159', '7161'];
 async function comment(env, p) {
   const mode = p.mode;
-  if (!['add_comment', 'del_comment', 'chkLike', 'processLike'].includes(mode)) return { status: 'error', result: '허용되지 않은 댓글 명령입니다' };
-  if (!/^\d+$/.test(p.board_uid || '')) return { status: 'error', result: '글 번호가 없습니다' };
+  if (!['add_comment', 'del_comment', 'chkLike', 'processLike'].includes(mode)) return { status: 'error', result: '할 수 없는 댓글 명령이에요' };
+  if (!/^\d+$/.test(p.board_uid || '')) return { status: 'error', result: '글 번호가 없어요' };
   // 내가 좋아요를 눌렀는지 보기만 하는 건 게시판 확인 없이 바로
   if (mode === 'chkLike') {
     return relay(APIS.comment.path, { headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ dev_name: DEV_NAME, tokenId: env.JBCH_TOKEN, hash: p.hash, mode, board_uid: p.board_uid, chId: CH_ID }) });
@@ -749,8 +749,8 @@ async function comment(env, p) {
   if (mode === 'processLike' && !['1', '2'].includes(String(p.sw))) return { status: 'error', result: '좋아요 값이 올바르지 않아요' };
   const text = String(p.comment || '').trim();
   if (mode === 'add_comment' && text.length < 2) return { status: 'error', result: '댓글은 2자 이상 써 주세요' };
-  if (text.length > 1000) return { status: 'error', result: '댓글이 너무 깁니다 (1000자 이하)' };
-  if (mode === 'del_comment' && !/^\d+$/.test(p.comment_uid || '')) return { status: 'error', result: '댓글 번호가 없습니다' };
+  if (text.length > 1000) return { status: 'error', result: '댓글이 너무 길어요. 1000자 이하로 줄여 주세요' };
+  if (mode === 'del_comment' && !/^\d+$/.test(p.comment_uid || '')) return { status: 'error', result: '댓글 번호가 없어요' };
 
   // 이 글이 정말 허락한 게시판의 글인지 확인
   const post = await relay(APIS.board_post.path, {
@@ -758,7 +758,7 @@ async function comment(env, p) {
     body: JSON.stringify({ dev_name: DEV_NAME, tokenId: env.JBCH_TOKEN, hash: p.hash, chId: CH_ID, use_kind: '1', flag: '1', uid: p.board_uid }),
   });
   const row = post.status === 'ok' && Array.isArray(post.result) ? post.result.find((x) => String(x.postUid) === p.board_uid) : null;
-  if (!row || !REACT_BOARDS.includes(String(row.position))) return { status: 'error', result: mode === 'processLike' ? '좋아요를 누를 수 없는 글입니다' : '댓글을 달 수 없는 글입니다' };
+  if (!row || !REACT_BOARDS.includes(String(row.position))) return { status: 'error', result: mode === 'processLike' ? '좋아요를 누를 수 없는 글이에요' : '댓글을 달 수 없는 글이에요' };
 
   const body = { dev_name: DEV_NAME, tokenId: env.JBCH_TOKEN, hash: p.hash, mode, board_uid: p.board_uid, chId: CH_ID };
   if (mode === 'add_comment') { body.comment = text; body.url = String(p.url || '').slice(0, 300); }
@@ -768,14 +768,14 @@ async function comment(env, p) {
 }
 
 async function upload(env, form) {
-  if (!form) return { status: 'error', result: '사진을 읽지 못했습니다' };
+  if (!form) return { status: 'error', result: '사진을 읽지 못했어요. 다른 사진으로 해 주세요' };
   const hash = String(form.get('hash') || '');
   const file = form.get('file');
   const boardId = String(form.get('boardId') || '');
   if (!hash) return { status: 'error', result: 'hash가 필요합니다' };
-  if (!WRITE_BOARDS.includes(boardId)) return { status: 'error', result: '사진을 올릴 수 없는 게시판입니다' };
-  if (!file || typeof file === 'string') return { status: 'error', result: '사진 파일이 없습니다' };
-  if (file.size > 10 * 1024 * 1024) return { status: 'error', result: '사진이 너무 큽니다 (10MB 이하)' };
+  if (!WRITE_BOARDS.includes(boardId)) return { status: 'error', result: '사진을 올릴 수 없는 게시판이에요' };
+  if (!file || typeof file === 'string') return { status: 'error', result: '사진 파일이 없어요' };
+  if (file.size > 10 * 1024 * 1024) return { status: 'error', result: '사진이 너무 커요. 10MB 이하로 골라 주세요' };
   const out = new FormData();
   out.append('dev_name', DEV_NAME);
   out.append('tokenId', env.JBCH_TOKEN);
@@ -1003,7 +1003,7 @@ async function push(env, api, p, raw) {
 }
 
 export async function onRequestPost({ request, env }) {
-  if (!env.JBCH_TOKEN) return json({ status: 'error', result: 'JBCH_TOKEN 환경 변수가 설정되지 않았습니다' });
+  if (!env.JBCH_TOKEN) return json({ status: 'error', result: '서버 설정이 아직 안 됐어요 (JBCH_TOKEN)' });
 
   if ((request.headers.get('Content-Type') || '').includes('multipart/form-data')) {
     const form = await request.formData().catch(() => null);
@@ -1052,7 +1052,7 @@ export async function onRequestPost({ request, env }) {
   }
   if (api === 'rosters') return json(await rosters(env, clean));
   if (api === 'comment') return json(await comment(env, clean));
-  if (spec.write && !WRITE_BOARDS.includes(clean.boardId)) return json({ status: 'error', result: '글을 쓸 수 없는 게시판입니다' });
+  if (spec.write && !WRITE_BOARDS.includes(clean.boardId)) return json({ status: 'error', result: '글을 쓸 수 없는 게시판이에요' });
 
   return json(await relay(spec.path, {
     headers: { 'Content-Type': 'application/json' },
@@ -1061,5 +1061,5 @@ export async function onRequestPost({ request, env }) {
 }
 
 export function onRequest() {
-  return json({ status: 'error', result: 'POST로만 호출할 수 있습니다' });
+  return json({ status: 'error', result: 'POST로만 부를 수 있어요' });
 }

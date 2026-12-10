@@ -354,6 +354,40 @@ function rostersOf(env, cfg) {
   try { return JSON.parse(env.ROSTERS || '{}') || {}; } catch { return {}; }
 }
 // 로그인한 사람 + 볼 수 있는·쓸 수 있는 부서
+/* ═══ 접속 현황 (최고 관리자만 봄) ═══════════════
+ * seen_ping: 앱을 보고 있는 동안 5분마다. KV seen:아이디 의 metadata에 이름·처음·마지막·방문 수
+ *   (30분 넘게 쉬었다 오면 방문 1회 추가, 30일 동안 안 오면 기록이 저절로 사라짐)
+ * seen_list: 최고 관리자(ADMINS)에게만 목록을 돌려줌 */
+async function seen(env, api, p) {
+  const kv = needKV(env);
+  if (kv) return kv;
+  const m = await me(env, { hash: p.hash });
+  if (m.status !== 'ok') return m;
+  const u = m.result;
+  if (api === 'seen_ping') {
+    const key = `seen:${u.userid.toLowerCase()}`;
+    const now = Date.now();
+    const old = (await env.CAL.getWithMetadata(key)).metadata || {};
+    const visit = !old.last || now - old.last > 30 * 60e3;
+    const md = { n: u.name, f: old.f || now, last: now, v: (old.v || 0) + (visit ? 1 : 0) };
+    await env.CAL.put(key, '', { metadata: md, expirationTtl: 30 * 86400 });
+    return { status: 'ok' };
+  }
+  if (api === 'seen_list') {
+    if (!u.admin) return { status: 'error', result: '볼 수 없는 화면이에요' };
+    const list = [];
+    let cursor;
+    do {
+      const r = await env.CAL.list({ prefix: 'seen:', cursor });
+      r.keys.forEach((k) => { if (k.metadata) list.push({ id: k.name.slice(5), ...k.metadata }); });
+      cursor = r.list_complete ? null : r.cursor;
+    } while (cursor);
+    list.sort((a, b) => b.last - a.last);
+    return { status: 'ok', result: { now: Date.now(), list } };
+  }
+  return { status: 'error', result: '모르는 명령이에요' };
+}
+
 async function whoAmI(env, hash) {
   const m = await me(env, { hash });
   if (m.status !== 'ok') return { error: m };
@@ -1019,6 +1053,7 @@ export async function onRequestPost({ request, env }) {
   // 번개: 로그인 필요, 형제/자매 게시판은 서버에서 회원정보 성별로 정함
   if (/^push_/.test(api)) return json(await push(env, api, clean, params || {}));
   if (/^avatar_/.test(api)) return json(await avatars(env, api, clean, params || {}));
+  if (/^seen_/.test(api)) return json(await seen(env, api, clean));
   if (/^tpl_/.test(api)) return json(await templates(env, api, clean, params || {}));
   if (/^r[df]_/.test(api)) return json(await reading(env, api, clean, params || {}));
   if (/^bg_/.test(api)) {

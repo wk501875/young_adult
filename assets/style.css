@@ -1481,3 +1481,11 @@ h1, h2, h3, .sheet__title { text-wrap: balance; }
 @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) :is(.post__cover, .gallery__item, .alb-pic, .alb__pic, .raw-html, .photo) img { outline-color: oklch(1 0 0 / .1); } }
 /* 긴 글: 끝줄에 한 단어만 남지 않게 */
 p, .btext p, .tdic__item p, .tguide { text-wrap: pretty; }
+
+/* 관리 탭 '접속 현황' */
+.seen { list-style: none; margin: 8px 0 4px; padding: 0; display: grid; gap: 2px; max-height: 360px; overflow-y: auto; }
+.seen__row { display: flex; align-items: center; gap: 10px; min-height: 40px; font-size: 15px; border-bottom: 1px solid var(--line); }
+.seen__row b { font-weight: 600; }
+.seen__row .muted { margin-left: auto; font-size: 13px; font-variant-numeric: tabular-nums; }
+.seen__dot { flex: none; width: 8px; height: 8px; border-radius: 50%; background: var(--line-2); }
+.seen__dot.is-on { background: var(--green, #2f9e5b); }

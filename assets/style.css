@@ -484,7 +484,7 @@ mark { background: color-mix(in srgb, var(--sun) 35%, transparent); color: inher
 
 .post__cover img, .gallery img, .lb__img { opacity: 0; filter: blur(8px); transition: opacity .35s var(--ease), filter .45s var(--ease); }
 .post__cover img.loaded, .gallery img.loaded, .lb__img.loaded { opacity: 1; filter: none; }
-.rise { animation: rise .42s var(--ease) both; animation-delay: calc(var(--i, 0) * 35ms); }
+.rise { animation: rise .42s var(--ease) both; animation-delay: calc(min(var(--i, 0), 8) * 35ms); }
 @keyframes rise { from { opacity: 0; transform: translateY(8px); } }
 @media (prefers-reduced-motion: reduce) { .rise { animation: none; } .story:hover { transform: none; } }
 
@@ -1131,9 +1131,9 @@ img.is-broken { visibility: hidden; }
 /* ═══ 화면 전환 ═══════════════════════════════
  * 새 화면만 짧게 움직임 (transform·opacity만이라 휴대폰에서도 부드러움).
  * 끝나면 transform이 남지 않게 backwards — 남으면 안의 고정·sticky 요소가 깨짐 */
-#app.vt-fade { animation: vt-fade .26s var(--ease) backwards; }
-#app.vt-push { animation: vt-push .3s var(--ease) backwards; }
-#app.vt-pop { animation: vt-pop .3s var(--ease) backwards; }
+#app.vt-fade { animation: vt-fade .18s var(--ease) backwards; }
+#app.vt-push { animation: vt-push .22s var(--ease) backwards; }
+#app.vt-pop { animation: vt-pop .22s var(--ease) backwards; }
 @keyframes vt-fade { from { opacity: 0; transform: translateY(8px); } }
 @keyframes vt-push { from { opacity: 0; transform: translateX(28px); } }
 @keyframes vt-pop { from { opacity: 0; transform: translateX(-20px); } }

@@ -115,6 +115,19 @@
       if (/^\s*(\[[^\]]{1,20}\]|[■▶●◆])/.test(line)) break;
       head.push(line);
     }
+    // "B - 김민수, 이수진," / "S - …" 처럼 줄 앞에 형제·자매를 묶어 적은 글: 그 줄부터 이름만 있는 줄을 모두 읽음
+    const grp = head.findIndex((l) => /^\s*(?:[BS]|형제|자매)\s*[-–:：]/i.test(l));
+    if (grp >= 0) {
+      const got = [];
+      for (const l of head.slice(grp)) {
+        const toks = l.replace(/^\s*(?:[BS]|형제|자매)\s*[-–:：]\s*/i, '').split(/[,，、·\s]+/).filter(Boolean).map(cleanName);
+        if (!toks.length) continue;
+        if (!toks.every((s) => /^[가-힣]{2,5}$/.test(s))) break;
+        got.push(...toks);
+      }
+      const uniq = [...new Set(got)].filter((s) => !NOT_NAMES.has(s));
+      if (uniq.length >= 2) return uniq;
+    }
     const found = [...head.join('\n').matchAll(/(?:^|[\s,，、·\-–])([가-힣]{2,5})\s?[bsBS](?=$|[\s,，、·])/gm)].map((m) => m[1]);
     const names = [...new Set(found)].filter((s) => !NOT_NAMES.has(s));
     return names.length >= 2 ? names : [];
@@ -327,7 +340,7 @@
    * 화면 (UI)
    * ════════════════════════════════════════════════════════════ */
   const APP = C.appName || '일산교회 청년회';
-  const APP_VERSION = '12.13-a'; // 내 정보 맨 아래에 보임 (휴대폰이 새 버전을 받았는지 확인용)
+  const APP_VERSION = '12.13-b'; // 내 정보 맨 아래에 보임 (휴대폰이 새 버전을 받았는지 확인용)
   // 화면 밝기 (기본: 밝게)
   const darkMQ = window.matchMedia('(prefers-color-scheme: dark)');
   function applyTheme() {

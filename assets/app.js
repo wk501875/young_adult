@@ -112,6 +112,8 @@
   function namesBeforeSections(text) {
     const head = [];
     for (const line of String(text).split('\n')) {
+      // 맨 위 "[2026. 11. 28 부서 토요교제]" 같은 날짜 든 대괄호 제목은 소제목이 아니니 건너뜀
+      if (/^\s*\[[^\]]*\d[^\]]*\]\s*$/.test(line)) continue;
       if (/^\s*(\[[^\]]{1,20}\]|[■▶●◆])/.test(line)) break;
       head.push(line);
     }
@@ -340,7 +342,7 @@
    * 화면 (UI)
    * ════════════════════════════════════════════════════════════ */
   const APP = C.appName || '일산교회 청년회';
-  const APP_VERSION = '12.13-b'; // 내 정보 맨 아래에 보임 (휴대폰이 새 버전을 받았는지 확인용)
+  const APP_VERSION = '12.13-c'; // 내 정보 맨 아래에 보임 (휴대폰이 새 버전을 받았는지 확인용)
   // 화면 밝기 (기본: 밝게)
   const darkMQ = window.matchMedia('(prefers-color-scheme: dark)');
   function applyTheme() {

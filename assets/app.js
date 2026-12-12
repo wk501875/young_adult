@@ -327,7 +327,7 @@
    * 화면 (UI)
    * ════════════════════════════════════════════════════════════ */
   const APP = C.appName || '일산교회 청년회';
-  const APP_VERSION = '12.10-k'; // 내 정보 맨 아래에 보임 (휴대폰이 새 버전을 받았는지 확인용)
+  const APP_VERSION = '12.13-a'; // 내 정보 맨 아래에 보임 (휴대폰이 새 버전을 받았는지 확인용)
   // 화면 밝기 (기본: 밝게)
   const darkMQ = window.matchMedia('(prefers-color-scheme: dark)');
   function applyTheme() {
@@ -3741,9 +3741,8 @@
     const readItem = (s, i) => `<li class="bread${isMarked(day, i) ? ' is-done' : ''}" data-i="${i}">
         <div class="bread__row">
           <button type="button" class="bread__check" data-check="${i}" aria-pressed="${isMarked(day, i)}" aria-label="${esc(refLabel(s))} 읽음">${icon('check')}</button>
-          <button type="button" class="bread__head" data-open="${i}" aria-expanded="false"><b>${esc(refLabel(s))}</b>${icon('right', 'bread__ic')}</button>
+          <button type="button" class="bread__head" data-open="${i}"><b>${esc(refLabel(s))}</b>${icon('right', 'bread__ic')}</button>
         </div>
-        <div class="bread__body" id="bt${i}" hidden></div>
       </li>`;
     $app.innerHTML = `
       ${bibleHead('plan')}
@@ -3855,41 +3854,59 @@
       paint();
       if (on && [0, 1, 2, 3].every((j) => isMarked(day, j))) toast(isToday ? '오늘 분량을 다 읽었어요. 수고했어요' : '이날 분량을 다 읽었어요');
     };
+    // 읽을 곳을 누르면 성경 전체처럼 따로 읽기 화면으로 (펼치기 대신)
     const openRead = async (i) => {
-      const li = document.querySelector(`#breads .bread[data-i="${i}"]`);
-      const $b = document.getElementById(`bt${i}`);
-      const head = li.querySelector('[data-open]');
-      if (!$b.hidden) { $b.hidden = true; head.setAttribute('aria-expanded', 'false'); li.classList.remove('is-open'); return; }
-      $b.hidden = false; head.setAttribute('aria-expanded', 'true'); li.classList.add('is-open');
-      if ($b.dataset.loaded) return;
-      $b.innerHTML = '<span class="sk sk-line"></span><span class="sk sk-line"></span><span class="sk sk-line" style="width:70%"></span>';
-      const verses = await loadPassage(refs[i]);
-      if (!verses.length) { $b.innerHTML = `<p class="inline-error">${icon('alert')}본문을 불러오지 못했어요. 잠시 뒤 다시 눌러 주세요</p>`; return; }
-      $b.dataset.loaded = '1';
+      clearVsel();
+      window.scrollTo(0, 0);
+      const s = refs[i];
+      const prevI = i > 0 ? i - 1 : null, nextI = i < refs.length - 1 ? i + 1 : null;
+      $app.innerHTML = `${bibleHead('plan')}
+        <section class="card bchapter">
+          <div class="bpick__top">
+            <button type="button" class="back" id="bPlanBack">${icon('left')}${d.getMonth() + 1}월 ${d.getDate()}일 맥체인</button>
+            ${bfsCtl()}
+          </div>
+          <div class="bchapter__title"><b>${esc(refLabel(s))}</b><small class="muted">${i + 1} / ${refs.length}</small></div>
+          <p class="bhint">절을 누르면 색칠·공유하거나 단어 뜻을 볼 수 있어요</p>
+          <div class="btext" id="bPlanText"><span class="sk sk-line"></span><span class="sk sk-line"></span><span class="sk sk-line" style="width:70%"></span></div>
+          <div class="tovrow" id="bPlanTov"></div>
+          <button type="button" class="btn btn--primary bread__done" id="bPlanDone">${icon('check')}다 읽었어요</button>
+          <div class="bchapter__nav">
+            <button type="button" class="btn btn--sm" id="bPlanPrev"${prevI == null ? ' disabled' : ''}>${icon('left')}이전 곳</button>
+            <button type="button" class="btn btn--sm" id="bPlanNext"${nextI == null ? ' disabled' : ''}>다음 곳${icon('right')}</button>
+          </div>
+        </section>`;
+      const $done = document.getElementById('bPlanDone'), $next = document.getElementById('bPlanNext');
+      const paintDone = () => {
+        const r = isMarked(day, i);
+        $done.className = `btn ${r ? 'bread__done is-read' : 'btn--primary bread__done'}`;
+        $done.innerHTML = `${icon('check')}${r ? '읽었어요 · 다시 누르면 취소' : '다 읽었어요'}`;
+        $next.className = `btn btn--sm${r && nextI != null ? ' btn--primary' : ''}`;
+      };
+      paintDone();
+      $done.onclick = () => { setMark(i, !isMarked(day, i)); paintDone(); };
+      document.getElementById('bPlanBack').onclick = () => { window.scrollTo(0, 0); viewBible(); };
+      document.getElementById('bPlanPrev').onclick = () => prevI != null && openRead(prevI);
+      $next.onclick = () => nextI != null && openRead(nextI);
+      const verses = await loadPassage(s);
+      const $t = document.getElementById('bPlanText');
+      if (!$t || refs[i] !== s || document.getElementById('bPlanDone') !== $done) return;
+      if (!verses.length) { $t.innerHTML = `<p class="inline-error">${icon('alert')}본문을 불러오지 못했어요. 잠시 뒤 다시 열어 주세요</p>`; return; }
       let lastCh = 0;
       const multi = new Set(verses.map((v) => `${v.book}:${v.chapter}`)).size > 1;
       const tb = Number(verses[0].book), tcs = [...new Set(verses.filter((v) => Number(v.book) === tb).map((v) => Number(v.chapter)))];
-      $b.innerHTML = `<p class="bhint">절을 누르면 색칠·공유하거나 단어 뜻을 볼 수 있어요</p><div class="btext">${verses.map((v) => {
+      $t.innerHTML = verses.map((v) => {
         const ch = `${v.book}:${v.chapter}`;
         const h = multi && ch !== lastCh ? `<h4>${esc(v.bookname || '')} ${esc(v.chapter)}${Number(v.book) === 19 ? '편' : '장'}</h4>` : '';
         lastCh = ch;
         return `${h}${verseHtml(v)}`;
-      }).join('')}</div>
-        <div class="tovrow"></div>
-        <button type="button" class="btn btn--primary bread__done" data-done="${i}">${icon('check')}${isMarked(day, i) ? '읽었어요' : '다 읽었어요'}</button>`;
-      tovDecorate($b, tb, tcs); tovExtras($b.querySelector('.tovrow'), tb, tcs);
+      }).join('');
+      tovDecorate($t, tb, tcs); tovExtras(document.getElementById('bPlanTov'), tb, tcs);
     };
     document.getElementById('breads').addEventListener('click', (e) => {
-      const c = e.target.closest('[data-check]'), o = e.target.closest('[data-open]'), dn = e.target.closest('[data-done]');
+      const c = e.target.closest('[data-check]'), o = e.target.closest('[data-open]');
       if (c) { const i = Number(c.dataset.check); setMark(i, !isMarked(day, i)); return; }
-      if (o) { openRead(Number(o.dataset.open)); return; }
-      if (dn) {
-        const i = Number(dn.dataset.done);
-        if (!isMarked(day, i)) setMark(i, true);
-        openRead(i); // 닫고
-        const next = [0, 1, 2, 3].find((j) => j > i && !isMarked(day, j));
-        if (next != null) { openRead(next); document.querySelector(`#breads .bread[data-i="${next}"]`)?.scrollIntoView({ behavior: 'smooth', block: 'start' }); }
-      }
+      if (o) openRead(Number(o.dataset.open));
     });
     const go = (n) => { const nd = new Date(d.getFullYear(), d.getMonth(), d.getDate() + n); bibleDate = ymd(nd) === ymd(today) ? null : nd; viewBible(); };
     document.getElementById('bPrev').onclick = () => go(-1);

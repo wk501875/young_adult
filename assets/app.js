@@ -248,19 +248,20 @@
     const r = await callApi('board_post', { ...B.listParams, [B.pageParam]: page, [B.limitParam]: B.pageSize });
     if (r.status !== 'ok') return { error: r.status === 'not' ? (auth.hash ? '글을 찾지 못했어요. 지워졌을 수 있어요' : '로그인이 필요해요') : String(r.result || '알 수 없는 오류') };
     // 깨사모 게시판 목록에 안 보이는 글(view=1, 예전에 앱으로 올라가 숨겨진 글)은 앱에서도 빼기
-    return { rows: rowsOf(r).filter((o) => String(o.view ?? '0') !== '1').map(normPost).filter((p) => p.id) };
+    const all = rowsOf(r);
+    return { n: all.length, rows: all.filter((o) => String(o.view ?? '0') !== '1').map(normPost).filter((p) => p.id) };
   }
 
   function loadPosts(force) {
     if (state.posts && !force) return Promise.resolve(state.posts);
     if (state.loading && !force) return state.loading;
     const job = (async () => {
-      const { rows, error } = auth.hash ? await fetchPage(1) : { error: '로그인이 필요해요' };
+      const { rows, n, error } = auth.hash ? await fetchPage(1) : { error: '로그인이 필요해요' };
       if (rows) {
         state.source = 'api'; state.error = '';
         state.posts = rows;
         state.page = 1;
-        state.hasMore = rows.length >= C.board.pageSize;
+        state.hasMore = n >= C.board.pageSize;
       } else {
         // 불러오기 실패: 빈 목록 + 알림 (예시 데이터는 쓰지 않음)
         state.source = 'error'; state.error = error || '알 수 없는 오류';
@@ -277,12 +278,12 @@
 
   async function loadMore() {
     if (state.source !== 'api' || !state.hasMore) return 0;
-    const { rows, error } = await fetchPage(state.page + 1);
+    const { rows, n, error } = await fetchPage(state.page + 1);
     if (error) { toast(error); return 0; }
     const seen = new Set(state.posts.map((p) => p.id));
     const fresh = rows.filter((p) => !seen.has(p.id));
     state.page += 1;
-    state.hasMore = rows.length >= C.board.pageSize && fresh.length > 0;
+    state.hasMore = n >= C.board.pageSize && fresh.length > 0;
     state.posts.push(...fresh);
     sortPosts();
     return fresh.length;

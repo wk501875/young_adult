@@ -188,7 +188,13 @@
   }
   const IMG_EXT = /^(jpe?g|png|gif|webp|heic)$/i;
   function normPost(o) {
-    const body = String(pick(o, ['content', 'contents', 'body']));
+    let body = String(pick(o, ['content', 'contents', 'body']));
+    // 예전에 앱으로 올린 글: 태그가 글자(&lt;p&gt;)로 저장됨 → 한 번 풀어서 읽기
+    if (/&lt;\/?(p|b|br)\b/i.test(body) && !/<p[\s>]/i.test(body)) {
+      const ta = document.createElement('textarea'); ta.innerHTML = body; body = ta.value;
+    }
+    // 줄바꿈 글로 올린 글(태그 없음): 줄을 그대로 살림
+    if (!/<[a-z][^>]*>/i.test(body) && body.includes('\n')) body = body.split('\n').map((l) => esc(l)).join('<br>');
     const text = htmlToText(body);
     const sec = parseSections(text);
     const title = String(pick(o, ['subject', 'title']));
@@ -207,6 +213,7 @@
       author: String(sec.writer?.[0] || pick(o, ['username', 'author', 'name'])),
       // 올린 계정 아이디 (본문에 다른 작성자를 적은 글이면 사진을 섞지 않으려고 비워 둠)
       uid: !sec.writer?.[0] || sec.writer[0] === String(o.username || '') ? String(o.userid || '') : '',
+      owner: String(o.userid || ''), // 실제로 올린 계정 (지우기 단추용)
       date,
       body,
       text,
@@ -240,19 +247,21 @@
     const B = C.board;
     const r = await callApi('board_post', { ...B.listParams, [B.pageParam]: page, [B.limitParam]: B.pageSize });
     if (r.status !== 'ok') return { error: r.status === 'not' ? (auth.hash ? '글을 찾지 못했어요. 지워졌을 수 있어요' : '로그인이 필요해요') : String(r.result || '알 수 없는 오류') };
-    return { rows: rowsOf(r).map(normPost).filter((p) => p.id) };
+    // 앱에서 숨길 글 (config.js hiddenPosts — 앱으로 올렸다가 깨져서 다시 올린 글 등, 올린 사람만 지울 수 있어서)
+    const all = rowsOf(r);
+    return { n: all.length, rows: all.filter((o) => !(C.board.hiddenPosts || []).map(String).includes(String(o.postUid))).map(normPost).filter((p) => p.id) };
   }
 
   function loadPosts(force) {
     if (state.posts && !force) return Promise.resolve(state.posts);
     if (state.loading && !force) return state.loading;
     const job = (async () => {
-      const { rows, error } = auth.hash ? await fetchPage(1) : { error: '로그인이 필요해요' };
+      const { rows, n, error } = auth.hash ? await fetchPage(1) : { error: '로그인이 필요해요' };
       if (rows) {
         state.source = 'api'; state.error = '';
         state.posts = rows;
         state.page = 1;
-        state.hasMore = rows.length >= C.board.pageSize;
+        state.hasMore = n >= C.board.pageSize;
       } else {
         // 불러오기 실패: 빈 목록 + 알림 (예시 데이터는 쓰지 않음)
         state.source = 'error'; state.error = error || '알 수 없는 오류';
@@ -269,12 +278,12 @@
 
   async function loadMore() {
     if (state.source !== 'api' || !state.hasMore) return 0;
-    const { rows, error } = await fetchPage(state.page + 1);
+    const { rows, n, error } = await fetchPage(state.page + 1);
     if (error) { toast(error); return 0; }
     const seen = new Set(state.posts.map((p) => p.id));
     const fresh = rows.filter((p) => !seen.has(p.id));
     state.page += 1;
-    state.hasMore = rows.length >= C.board.pageSize && fresh.length > 0;
+    state.hasMore = n >= C.board.pageSize && fresh.length > 0;
     state.posts.push(...fresh);
     sortPosts();
     return fresh.length;
@@ -342,7 +351,7 @@
    * 화면 (UI)
    * ════════════════════════════════════════════════════════════ */
   const APP = C.appName || '일산교회 청년회';
-  const APP_VERSION = '12.13-c'; // 내 정보 맨 아래에 보임 (휴대폰이 새 버전을 받았는지 확인용)
+  const APP_VERSION = '12.16-e'; // 내 정보 맨 아래에 보임 (휴대폰이 새 버전을 받았는지 확인용)
   // 화면 밝기 (기본: 밝게)
   const darkMQ = window.matchMedia('(prefers-color-scheme: dark)');
   function applyTheme() {
@@ -983,6 +992,8 @@
     const photos = p.photos.length
       ? sec('사진', 'image', `<div class="gallery g-${Math.min(p.photos.length, 4)}">${p.photos.map((u, i) => `<button type="button" class="gallery__item" data-photo="${i}" aria-label="사진 ${i + 1} 크게 보기">${imgTag(u)}</button>`).join('')}</div>`, `<small>${p.photos.length}장</small>`)
       : '';
+    // 내가 올린 글이면 지우기 (깨사모 게시판에서도 지워짐)
+    const mine = !!(p.owner && auth.me?.userid && p.owner.toLowerCase() === String(auth.me.userid).toLowerCase());
     // 이전·다음 글 (지금 불러온 목록 안에서)
     const list = state.posts || [];
     const idx = list.findIndex((x) => x.id === p.id);
@@ -997,6 +1008,7 @@
         <div class="detail__by">
           ${avatar(p.author, '', 'md', p.uid)}
           <div><b>${esc(p.author || '작성자')}</b><span>${fullDate(p.date)}${p.hits ? ` · 조회 ${p.hits}` : ''}</span></div>
+          ${mine ? `<button type="button" class="btn btn--sm detail__del" id="postDel">${icon('trash')}지우기</button>` : ''}
         </div>
         ${body}
         ${photos}
@@ -1008,6 +1020,16 @@
         ${newer ? `<a class="pager__next" href="#/post/${encodeURIComponent(newer.id)}"><span><small>다음 글</small>${esc(newer.title)}</span>${icon('right')}</a>` : ''}
       </nav>` : ''}`;
     $app.querySelectorAll('[data-photo]').forEach((b) => { b.onclick = () => lightbox(p.photos, Number(b.dataset.photo)); });
+    const $del = document.getElementById('postDel');
+    if ($del) $del.onclick = async () => {
+      if (!(await confirmSheet('이 교제록을 지울까요?', '깨사모 게시판에서도 지워지고, 되돌릴 수 없어요.', '지우기', 'danger'))) return;
+      $del.disabled = true; $del.innerHTML = `${spinner}지우는 중`;
+      const r = await callApi('board_delete', { uid: p.id });
+      if (r.status !== 'ok') { $del.disabled = false; $del.innerHTML = `${icon('trash')}지우기`; return toast(`지우지 못했어요: ${errText(r)}`, { tone: 'error' }); }
+      state.posts = null; state.loading = null;
+      toast('교제록을 지웠어요');
+      location.hash = '#/';
+    };
     sharpen($app.querySelector('.gallery'));
     bindPrayerMore($app);
     checkLikes([p.id]);
@@ -1704,7 +1726,8 @@
       }
       setProg('upProg', photos.length, total, '글 올리는 중');
       const r = await callApi('board_write', {
-        boardId: String(C.board.boardId), subject: title, content: toHtml(d),
+        // view·chId를 꼭 보냄: 안 보내면 깨사모가 view=1로 올려 게시판 목록에 안 보임 (다른 글은 모두 view=0)
+        boardId: String(C.board.boardId), chId: String(C.board.chId || 86), view: '0', subject: title, content: toText(d),
         ...(fileId.length ? { fileId, fileName } : {}),
       });
       if (r.status !== 'ok') return fail(`올리지 못했어요: ${errText(r)}`);

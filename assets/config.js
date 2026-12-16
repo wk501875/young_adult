@@ -19,6 +19,8 @@ window.APP_CONFIG = {
 
     // load_boardb_post.php 로 보낼 값 — 회원 전용 게시판이라 로그인(hash)이 있어야 글이 옵니다.
     listParams: { boardId: 2122, chId: 86, use_kind: 1, flag: 1 },
+    // 앱에서 숨길 글 번호 (깨사모에서는 올린 사람만 지울 수 있음)
+    hiddenPosts: [5100382],   // 2026.12.14 앱으로 올렸다가 본문이 깨진 순종부 12/12 글 (깨사모에 다시 올라옴)
     pageParam: 'page',     // 페이지 번호 (1부터, 매뉴얼에는 없지만 동작 확인)
     limitParam: 'limit',   // 한 번에 받을 글 수 (기본 20, 매뉴얼에는 없지만 동작 확인)
     pageSize: 40,          // 모아보기에서 한 번에 불러올 글 수

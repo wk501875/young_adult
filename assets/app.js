@@ -352,7 +352,7 @@
    * 화면 (UI)
    * ════════════════════════════════════════════════════════════ */
   const APP = C.appName || '일산교회 청년회';
-  const APP_VERSION = '12.17-c'; // 내 정보 맨 아래에 보임 (휴대폰이 새 버전을 받았는지 확인용)
+  const APP_VERSION = '12.17-d'; // 내 정보 맨 아래에 보임 (휴대폰이 새 버전을 받았는지 확인용)
   // 화면 밝기 (기본: 밝게)
   const darkMQ = window.matchMedia('(prefers-color-scheme: dark)');
   function applyTheme() {
@@ -1472,10 +1472,7 @@
         <section class="card wsec">
           <h2 class="wsec__title">기본 정보</h2>
           ${depts.length ? `<div class="field"><span class="field__label">부서</span><div class="seg seg--wrap" id="deptPick" role="group" aria-label="부서">${depts.map((d) => `<button type="button" data-d="${esc(d)}" aria-pressed="${d === dept}">${esc(d)}</button>`).join('')}</div></div>` : ''}
-          <div class="grid-2">
-            <label class="field"><span class="field__label">날짜</span><input class="input" type="date" name="date" value="${esc(draft.date)}"></label>
-            <label class="field"><span class="field__label">작성자</span><input class="input" name="writer" list="rosterList" autocomplete="off" value="${esc(draft.writer)}" placeholder="이름"></label>
-          </div>
+          <label class="field"><span class="field__label">날짜</span><input class="input" type="date" name="date" value="${esc(draft.date)}"></label>
           <datalist id="rosterList">${roster.map((n) => `<option value="${esc(n)}">`).join('')}</datalist>
         </section>
 
@@ -1562,7 +1559,6 @@
       const dt = parseDate(d.date);
       const out = [];
       if (dt) out.push(['날짜', `${dotDate(dt)} (${WEEK[dt.getDay()]})`]);
-      if (d.writer) out.push(['작성', d.writer]);
       out.push([`참석자 (${d.all.length}명)`, d.all.join(', ')]);
       if (d.verse || d.verseNote) out.push(['말씀', d.verse, d.verseNote]);
       if (d.share) out.push(['나눔', '', d.share]);

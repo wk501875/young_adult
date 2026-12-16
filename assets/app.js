@@ -188,7 +188,13 @@
   }
   const IMG_EXT = /^(jpe?g|png|gif|webp|heic)$/i;
   function normPost(o) {
-    const body = String(pick(o, ['content', 'contents', 'body']));
+    let body = String(pick(o, ['content', 'contents', 'body']));
+    // 예전에 앱으로 올린 글: 태그가 글자(&lt;p&gt;)로 저장됨 → 한 번 풀어서 읽기
+    if (/&lt;\/?(p|b|br)\b/i.test(body) && !/<p[\s>]/i.test(body)) {
+      const ta = document.createElement('textarea'); ta.innerHTML = body; body = ta.value;
+    }
+    // 줄바꿈 글로 올린 글(태그 없음): 줄을 그대로 살림
+    if (!/<[a-z][^>]*>/i.test(body) && body.includes('\n')) body = body.split('\n').map((l) => esc(l)).join('<br>');
     const text = htmlToText(body);
     const sec = parseSections(text);
     const title = String(pick(o, ['subject', 'title']));
@@ -343,7 +349,7 @@
    * 화면 (UI)
    * ════════════════════════════════════════════════════════════ */
   const APP = C.appName || '일산교회 청년회';
-  const APP_VERSION = '12.16-b'; // 내 정보 맨 아래에 보임 (휴대폰이 새 버전을 받았는지 확인용)
+  const APP_VERSION = '12.16-c'; // 내 정보 맨 아래에 보임 (휴대폰이 새 버전을 받았는지 확인용)
   // 화면 밝기 (기본: 밝게)
   const darkMQ = window.matchMedia('(prefers-color-scheme: dark)');
   function applyTheme() {
@@ -1563,6 +1569,8 @@
     const toText = (d) => lines(d).map(([k, v, more]) => `■ ${k}${v ? ': ' + v : ''}${more ? '\n' + more : ''}`).join('\n\n');
     const toHtml = (d) => lines(d).map(([k, v, more]) =>
       `<p><b>■ ${esc(k)}</b>${v ? ': ' + esc(v) : ''}</p>${more ? more.split('\n').map((l) => `<p>${esc(l)}</p>`).join('') : ''}<p><br></p>`).join('');
+    // 깨사모 글쓰기 API는 본문 HTML을 글자로 바꿔 저장함 → 올릴 때는 줄바꿈 글로 보냄
+    const toText = (d) => lines(d).map(([k, v, more]) => `■ ${k}${v ? `: ${v}` : ''}${more ? `\n${more}` : ''}`).join('\n\n');
 
     let savedTimer;
     function update(save = true) {
@@ -1719,7 +1727,7 @@
       setProg('upProg', photos.length, total, '글 올리는 중');
       const r = await callApi('board_write', {
         // view·chId를 꼭 보냄: 안 보내면 깨사모가 view=1로 올려 게시판 목록에 안 보임 (다른 글은 모두 view=0)
-        boardId: String(C.board.boardId), chId: String(C.board.chId || 86), view: '0', subject: title, content: toHtml(d),
+        boardId: String(C.board.boardId), chId: String(C.board.chId || 86), view: '0', subject: title, content: toText(d),
         ...(fileId.length ? { fileId, fileName } : {}),
       });
       if (r.status !== 'ok') return fail(`올리지 못했어요: ${errText(r)}`);

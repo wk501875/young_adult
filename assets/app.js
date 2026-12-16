@@ -247,9 +247,9 @@
     const B = C.board;
     const r = await callApi('board_post', { ...B.listParams, [B.pageParam]: page, [B.limitParam]: B.pageSize });
     if (r.status !== 'ok') return { error: r.status === 'not' ? (auth.hash ? '글을 찾지 못했어요. 지워졌을 수 있어요' : '로그인이 필요해요') : String(r.result || '알 수 없는 오류') };
-    // 깨사모 게시판 목록에 안 보이는 글(view=1, 예전에 앱으로 올라가 숨겨진 글)은 앱에서도 빼기
+    // 앱에서 숨길 글 (config.js hiddenPosts — 앱으로 올렸다가 깨져서 다시 올린 글 등, 올린 사람만 지울 수 있어서)
     const all = rowsOf(r);
-    return { n: all.length, rows: all.filter((o) => String(o.view ?? '0') !== '1').map(normPost).filter((p) => p.id) };
+    return { n: all.length, rows: all.filter((o) => !(C.board.hiddenPosts || []).map(String).includes(String(o.postUid))).map(normPost).filter((p) => p.id) };
   }
 
   function loadPosts(force) {
@@ -351,7 +351,7 @@
    * 화면 (UI)
    * ════════════════════════════════════════════════════════════ */
   const APP = C.appName || '일산교회 청년회';
-  const APP_VERSION = '12.16-d'; // 내 정보 맨 아래에 보임 (휴대폰이 새 버전을 받았는지 확인용)
+  const APP_VERSION = '12.16-e'; // 내 정보 맨 아래에 보임 (휴대폰이 새 버전을 받았는지 확인용)
   // 화면 밝기 (기본: 밝게)
   const darkMQ = window.matchMedia('(prefers-color-scheme: dark)');
   function applyTheme() {

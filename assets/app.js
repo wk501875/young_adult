@@ -207,6 +207,7 @@
       author: String(sec.writer?.[0] || pick(o, ['username', 'author', 'name'])),
       // 올린 계정 아이디 (본문에 다른 작성자를 적은 글이면 사진을 섞지 않으려고 비워 둠)
       uid: !sec.writer?.[0] || sec.writer[0] === String(o.username || '') ? String(o.userid || '') : '',
+      owner: String(o.userid || ''), // 실제로 올린 계정 (지우기 단추용)
       date,
       body,
       text,
@@ -342,7 +343,7 @@
    * 화면 (UI)
    * ════════════════════════════════════════════════════════════ */
   const APP = C.appName || '일산교회 청년회';
-  const APP_VERSION = '12.13-c'; // 내 정보 맨 아래에 보임 (휴대폰이 새 버전을 받았는지 확인용)
+  const APP_VERSION = '12.16-a'; // 내 정보 맨 아래에 보임 (휴대폰이 새 버전을 받았는지 확인용)
   // 화면 밝기 (기본: 밝게)
   const darkMQ = window.matchMedia('(prefers-color-scheme: dark)');
   function applyTheme() {
@@ -983,6 +984,8 @@
     const photos = p.photos.length
       ? sec('사진', 'image', `<div class="gallery g-${Math.min(p.photos.length, 4)}">${p.photos.map((u, i) => `<button type="button" class="gallery__item" data-photo="${i}" aria-label="사진 ${i + 1} 크게 보기">${imgTag(u)}</button>`).join('')}</div>`, `<small>${p.photos.length}장</small>`)
       : '';
+    // 내가 올린 글이면 지우기 (깨사모 게시판에서도 지워짐)
+    const mine = !!(p.owner && auth.me?.userid && p.owner.toLowerCase() === String(auth.me.userid).toLowerCase());
     // 이전·다음 글 (지금 불러온 목록 안에서)
     const list = state.posts || [];
     const idx = list.findIndex((x) => x.id === p.id);
@@ -997,6 +1000,7 @@
         <div class="detail__by">
           ${avatar(p.author, '', 'md', p.uid)}
           <div><b>${esc(p.author || '작성자')}</b><span>${fullDate(p.date)}${p.hits ? ` · 조회 ${p.hits}` : ''}</span></div>
+          ${mine ? `<button type="button" class="btn btn--sm detail__del" id="postDel">${icon('trash')}지우기</button>` : ''}
         </div>
         ${body}
         ${photos}
@@ -1008,6 +1012,16 @@
         ${newer ? `<a class="pager__next" href="#/post/${encodeURIComponent(newer.id)}"><span><small>다음 글</small>${esc(newer.title)}</span>${icon('right')}</a>` : ''}
       </nav>` : ''}`;
     $app.querySelectorAll('[data-photo]').forEach((b) => { b.onclick = () => lightbox(p.photos, Number(b.dataset.photo)); });
+    const $del = document.getElementById('postDel');
+    if ($del) $del.onclick = async () => {
+      if (!(await confirmSheet('이 교제록을 지울까요?', '깨사모 게시판에서도 지워지고, 되돌릴 수 없어요.', '지우기', 'danger'))) return;
+      $del.disabled = true; $del.innerHTML = `${spinner}지우는 중`;
+      const r = await callApi('board_delete', { uid: p.id });
+      if (r.status !== 'ok') { $del.disabled = false; $del.innerHTML = `${icon('trash')}지우기`; return toast(`지우지 못했어요: ${errText(r)}`, { tone: 'error' }); }
+      state.posts = null; state.loading = null;
+      toast('교제록을 지웠어요');
+      location.hash = '#/';
+    };
     sharpen($app.querySelector('.gallery'));
     bindPrayerMore($app);
     checkLikes([p.id]);

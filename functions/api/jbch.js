@@ -21,6 +21,7 @@ const APIS = {
   board_latest:  { path: '/in/load_boardb_latest.php' },
   board_comment: { path: '/in/load_boardb_comment.php' },
   board_write:   { path: '/in/boardb_write_json.php', needHash: true, write: true },
+  board_delete:  { path: '/in/boardb_delete_json.php', needHash: true },   // 글 지우기 (uid, 본인 글만 — 깨사모가 확인)
   board_upload:  { path: '/in/boardb_upload_json.php', needHash: true },  // multipart 전용
   comment:       { path: '/in/boardb_pro_json.php', needHash: true },    // 댓글 달기·지우기 (mode)
   schedule:      { path: '/ex/church_schedule.php' },                   // 교회 일정 (청년회 부서)

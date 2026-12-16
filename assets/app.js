@@ -351,7 +351,7 @@
    * 화면 (UI)
    * ════════════════════════════════════════════════════════════ */
   const APP = C.appName || '일산교회 청년회';
-  const APP_VERSION = '12.16-e'; // 내 정보 맨 아래에 보임 (휴대폰이 새 버전을 받았는지 확인용)
+  const APP_VERSION = '12.16-f'; // 내 정보 맨 아래에 보임 (휴대폰이 새 버전을 받았는지 확인용)
   // 화면 밝기 (기본: 밝게)
   const darkMQ = window.matchMedia('(prefers-color-scheme: dark)');
   function applyTheme() {
@@ -1459,7 +1459,6 @@
     let dept = depts.includes(draft.dept) ? draft.dept : (depts.includes(store.get('lastDept', '')) ? store.get('lastDept', '') : (depts[0] || ''));
     const rosterOf = (d) => (d && rosters[d]) || [];
     const roster = rosterOf(dept);
-    const canPost = C.board.writeEnabled && !!auth.hash;
     const checkBoxes = (list, checked) => list.map((n) => `<label class="check"><input type="checkbox" name="people" value="${esc(n)}"${checked.includes(n) ? ' checked' : ''}><span>${icon('check')}${esc(n)}</span></label>`).join('');
     const STEPS = [['people', '참석'], ['verse', '말씀'], ['share', '나눔'], ['prayer', '기도제목']];
 
@@ -1519,8 +1518,7 @@
       </form>
 
       <div class="actionbar">
-        <button class="btn btn--ghost" type="button" id="more">${icon('copy')}<span>직접 올리기</span></button>
-        <button class="btn btn--primary btn--lg" type="button" id="postNow"${canPost ? '' : ' disabled'}>${icon('send')}게시판에 올리기</button>
+        <button class="btn btn--primary btn--lg" type="button" id="more">${icon('copy')}<span>복사해서 게시판에 올리기</span></button>
       </div>`;
 
     const $f = document.getElementById('f');
@@ -1653,8 +1651,8 @@
     // 직접 올리기 (복사·저장·게시판 열기·새로 쓰기)
     document.getElementById('more').onclick = async () => {
       const sh = openSheet({
-        title: '직접 올리기',
-        body: `<p class="sheet__text">복사해서 교회 사이트 게시판 글쓰기에 붙여넣어요.</p>
+        title: '게시판에 올리기',
+        body: `<p class="sheet__text">① 제목·본문을 복사하고 ② 게시판을 열어 글쓰기에 붙여넣어요. 사진은 저장해서 첨부해 주세요.</p>
           <div class="menu">
             <button type="button" data-a="title">${icon('copy')}<span><b>제목 복사</b><small>${esc(titleOf(read()))}</small></span></button>
             <button type="button" data-a="body">${icon('copy')}<span><b>본문 복사</b><small>양식에 맞춰 복사돼요</small></span></button>
@@ -1699,8 +1697,9 @@
       document.getElementById('sec-people').scrollIntoView({ behavior: reduceMotion() ? 'auto' : 'smooth', block: 'center' });
     }
 
-    // 게시판에 올리기
-    document.getElementById('postNow').onclick = async () => {
+    // 앱에서 바로 올리기: 깨사모 API로 쓴 글이 교회 홈페이지에 안 보여서 단추를 뺌 (코드는 남겨 둠)
+    const $postNow = document.getElementById('postNow');
+    if ($postNow) $postNow.onclick = async () => {
       const d = read();
       if (!d.all.length && !d.share) return showFormError();
       const title = titleOf(d);
@@ -4169,7 +4168,7 @@
     const tip = document.createElement('div');
     const below = r.top < window.innerHeight / 2;
     tip.className = `coach ${below ? 'coach--below' : 'coach--above'}`;
-    tip.innerHTML = `<b>여기서 교제록을 써요</b><span>쓰는 내용은 자동으로 저장되고, 게시판에 바로 올릴 수 있어요.</span><button type="button" class="btn btn--sm">알겠어요</button>`;
+    tip.innerHTML = `<b>여기서 교제록을 써요</b><span>쓰는 내용은 자동으로 저장되고, 다 쓰면 복사해서 게시판에 붙여넣어요.</span><button type="button" class="btn btn--sm">알겠어요</button>`;
     document.getElementById('layer').appendChild(tip);
     const place = () => {
       const t = target.getBoundingClientRect();

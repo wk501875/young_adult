@@ -1569,8 +1569,6 @@
     const toText = (d) => lines(d).map(([k, v, more]) => `■ ${k}${v ? ': ' + v : ''}${more ? '\n' + more : ''}`).join('\n\n');
     const toHtml = (d) => lines(d).map(([k, v, more]) =>
       `<p><b>■ ${esc(k)}</b>${v ? ': ' + esc(v) : ''}</p>${more ? more.split('\n').map((l) => `<p>${esc(l)}</p>`).join('') : ''}<p><br></p>`).join('');
-    // 깨사모 글쓰기 API는 본문 HTML을 글자로 바꿔 저장함 → 올릴 때는 줄바꿈 글로 보냄
-    const toText = (d) => lines(d).map(([k, v, more]) => `■ ${k}${v ? `: ${v}` : ''}${more ? `\n${more}` : ''}`).join('\n\n');
 
     let savedTimer;
     function update(save = true) {

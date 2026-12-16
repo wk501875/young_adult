@@ -352,7 +352,7 @@
    * 화면 (UI)
    * ════════════════════════════════════════════════════════════ */
   const APP = C.appName || '일산교회 청년회';
-  const APP_VERSION = '12.17-a'; // 내 정보 맨 아래에 보임 (휴대폰이 새 버전을 받았는지 확인용)
+  const APP_VERSION = '12.17-b'; // 내 정보 맨 아래에 보임 (휴대폰이 새 버전을 받았는지 확인용)
   // 화면 밝기 (기본: 밝게)
   const darkMQ = window.matchMedia('(prefers-color-scheme: dark)');
   function applyTheme() {
@@ -1727,8 +1727,8 @@
       }
       setProg('upProg', photos.length, total, '글 올리는 중');
       const r = await callApi('board_write', {
-        // view·chId를 꼭 보냄: 안 보내면 깨사모가 view=1로 올려 게시판 목록에 안 보임 (다른 글은 모두 view=0)
-        boardId: String(C.board.boardId), chId: String(C.board.chId || 86), view: '0', subject: title, content: toText(d),
+        // view=0(회원 공개)·front_on=1(깨사모 첫 화면 '최근게시판'에 보이기): 홈페이지에서 쓴 글과 같게
+        boardId: String(C.board.boardId), chId: String(C.board.chId || 86), view: '0', front_on: '1', subject: title, content: toText(d),
         ...(fileId.length ? { fileId, fileName } : {}),
       });
       if (r.status !== 'ok') return fail(`올리지 못했어요: ${errText(r)}`);

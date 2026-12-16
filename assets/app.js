@@ -240,7 +240,8 @@
     posts: null, source: '', error: '', loading: null, page: 0, hasMore: false,
     q: '', month: '', dept: '', day: '', prayerMode: 'week',
   };
-  const sortPosts = () => state.posts.sort((a, b) => (b.date?.getTime() || 0) - (a.date?.getTime() || 0));
+  // 최근 교제록은 쓴(올린) 시각 순서로: 지난 교제를 늦게 올려도 맨 위에 보이게
+  const sortPosts = () => state.posts.sort((a, b) => ((b.createdAt || b.date?.getTime() || 0) - (a.createdAt || a.date?.getTime() || 0)));
 
   // 목록 한 페이지 (제목·날짜·작성자만 옴)
   async function fetchPage(page) {
@@ -351,7 +352,7 @@
    * 화면 (UI)
    * ════════════════════════════════════════════════════════════ */
   const APP = C.appName || '일산교회 청년회';
-  const APP_VERSION = '12.16-g'; // 내 정보 맨 아래에 보임 (휴대폰이 새 버전을 받았는지 확인용)
+  const APP_VERSION = '12.17-a'; // 내 정보 맨 아래에 보임 (휴대폰이 새 버전을 받았는지 확인용)
   // 화면 밝기 (기본: 밝게)
   const darkMQ = window.matchMedia('(prefers-color-scheme: dark)');
   function applyTheme() {

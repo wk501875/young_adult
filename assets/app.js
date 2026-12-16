@@ -352,7 +352,7 @@
    * 화면 (UI)
    * ════════════════════════════════════════════════════════════ */
   const APP = C.appName || '일산교회 청년회';
-  const APP_VERSION = '12.17-b'; // 내 정보 맨 아래에 보임 (휴대폰이 새 버전을 받았는지 확인용)
+  const APP_VERSION = '12.17-c'; // 내 정보 맨 아래에 보임 (휴대폰이 새 버전을 받았는지 확인용)
   // 화면 밝기 (기본: 밝게)
   const darkMQ = window.matchMedia('(prefers-color-scheme: dark)');
   function applyTheme() {
@@ -1554,7 +1554,9 @@
     const titleOf = (d) => {
       const dt = parseDate(d.date) || new Date();
       const meeting = C.meetingName || '토요교제';
-      return d.dept ? `[${dt.getFullYear()} ${d.dept}] ${dotDate(dt)} ${meeting}` : `${dotDate(dt)} ${C.groupName} ${meeting}`;
+      // 청년회는 12월부터 다음 해 체제: 12월 교제는 [다음 해 부서]
+      const termYear = dt.getFullYear() + (dt.getMonth() === 11 ? 1 : 0);
+      return d.dept ? `[${termYear} ${d.dept}] ${dotDate(dt)} ${meeting}` : `${dotDate(dt)} ${C.groupName} ${meeting}`;
     };
     function lines(d) {
       const dt = parseDate(d.date);

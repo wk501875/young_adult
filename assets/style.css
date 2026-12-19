@@ -1527,3 +1527,6 @@ div.bchapter__title { cursor: default; }
 .bchapter .bfs { border-color: var(--paper-line); border-radius: 999px; }
 .bchapter .bfs button { background: transparent; }
 .bchapter .bfs button + button { border-left-color: var(--paper-line); }
+.bchapter .bsub { font-family: var(--serif); font-size: 14px; font-weight: 600; color: var(--paper-num); text-align: center; margin: 4px 0 14px; }
+.bchapter .vtag { background: transparent; border: 1px solid var(--paper-line); color: var(--paper-num); border-radius: 999px; }
+.bchapter .back { border: 0; background: transparent; }

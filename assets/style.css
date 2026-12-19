@@ -1507,3 +1507,13 @@ p, .btext p, .tdic__item p, .tguide { text-wrap: pretty; }
 div.bchapter__title { cursor: default; }
 .bchapter__title small { margin-left: 6px; font-size: 13px; font-weight: 400; }
 .detail__del { margin-left: auto; color: var(--danger); }
+
+/* ─── 성경 본문 화면 단추: 둥글고 부드럽게 ─── */
+.bchapter .back { padding: 6px 14px 6px 8px; border: 0; border-radius: 999px; background: var(--surface-2); font-size: 14px; }
+.bchapter .bfs { border: 0; border-radius: 999px; background: var(--surface-2); padding: 2px; gap: 2px; }
+.bchapter .bfs button { width: 36px; height: 32px; border-radius: 999px; background: transparent; }
+.bchapter .bfs button + button { border-left: 0; }
+@media (hover: hover) { .bchapter .bfs button:hover { background: var(--surface); } }
+.bchapter .bread__done { min-height: 50px; border-radius: 999px; }
+.bchapter .bchapter__nav .btn { border-radius: 999px; border-color: transparent; background: var(--surface-2); color: var(--text-2); }
+.bchapter .vtag { border-radius: 999px; }

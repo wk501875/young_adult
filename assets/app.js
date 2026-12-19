@@ -352,7 +352,7 @@
    * 화면 (UI)
    * ════════════════════════════════════════════════════════════ */
   const APP = C.appName || '일산교회 청년회';
-  const APP_VERSION = '12.17-d'; // 내 정보 맨 아래에 보임 (휴대폰이 새 버전을 받았는지 확인용)
+  const APP_VERSION = '12.19-f'; // 내 정보 맨 아래에 보임 (휴대폰이 새 버전을 받았는지 확인용)
   // 화면 밝기 (기본: 밝게)
   const darkMQ = window.matchMedia('(prefers-color-scheme: dark)');
   function applyTheme() {
@@ -3462,7 +3462,7 @@
     if (!$el.isConnected) return;
     const n = cs.reduce((s, x) => s + (x?.sermons?.length || 0), 0);
     const btns = [];
-    if (bk && (bk.guide?.length || bk.lectures?.length)) btns.push(`<button type="button" class="chip tovx" data-tov="book">${icon('bookopen')}${esc(bk.name)} 소개</button>`);
+    if (bk && (bk.guide?.length || bk.lectures?.length)) btns.push(`<button type="button" class="chip tovx" data-tov="book">${icon('bookopen')}책 소개</button>`);
     if (n) btns.push(`<button type="button" class="chip tovx" data-tov="sermons">${icon('play')}이 ${b === 19 ? '편' : '장'} 설교 ${n}</button>`);
     $el.insertAdjacentHTML('afterbegin', btns.join(''));
   }

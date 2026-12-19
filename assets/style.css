@@ -1507,3 +1507,23 @@ p, .btext p, .tdic__item p, .tguide { text-wrap: pretty; }
 div.bchapter__title { cursor: default; }
 .bchapter__title small { margin-left: 6px; font-size: 13px; font-weight: 400; }
 .detail__del { margin-left: auto; color: var(--danger); }
+
+/* ─── 성경 본문 화면: 종이책처럼 따뜻하게 ─── */
+:root { --paper: #fbf8f1; --paper-line: #ece4d3; --paper-ink: #2b2a26; --paper-num: #b59a6a; --serif: 'Noto Serif KR', 'Nanum Myeongjo', 'AppleMyungjo', 'Batang', serif; }
+[data-theme="dark"] { --paper: #1b1a17; --paper-line: #2f2c25; --paper-ink: #e9e4d8; --paper-num: #a8916a; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --paper: #1b1a17; --paper-line: #2f2c25; --paper-ink: #e9e4d8; --paper-num: #a8916a; } }
+.bchapter { padding: 18px 20px 22px; background: var(--paper); border: 1px solid var(--paper-line); box-shadow: 0 1px 2px rgba(60, 45, 20, .04), 0 8px 24px rgba(60, 45, 20, .05); }
+.bchapter .bpick__top { margin-bottom: 6px; }
+.bchapter__title { display: flex; justify-content: center; width: 100%; margin: 10px 0 4px; padding: 4px 0; }
+.bchapter__title b { font-family: var(--serif); font-size: 23px; font-weight: 600; letter-spacing: -.01em; color: var(--paper-ink); }
+.bchapter .bhint { text-align: center; margin: 0 0 14px; padding-bottom: 14px; border-bottom: 1px solid var(--paper-line); }
+.bchapter .btext { padding: 4px 2px; }
+.bchapter .btext p { font-family: var(--serif); color: var(--paper-ink); line-height: 2; margin: 0 0 10px; letter-spacing: -.005em; }
+.bchapter .btext sup { font-family: var(--font); color: var(--paper-num); font-weight: 600; margin-right: 6px; }
+.bchapter .btext h4 { font-family: var(--serif); text-align: center; color: var(--paper-num); font-weight: 600; margin: 22px 0 10px; }
+.bchapter .bread__done { min-height: 50px; margin-top: 22px; border-radius: 999px; }
+.bchapter .bchapter__nav { margin-top: 14px; }
+.bchapter .bchapter__nav .btn { border-radius: 999px; background: transparent; border-color: var(--paper-line); color: var(--text-2); }
+.bchapter .bfs { border-color: var(--paper-line); border-radius: 999px; }
+.bchapter .bfs button { background: transparent; }
+.bchapter .bfs button + button { border-left-color: var(--paper-line); }

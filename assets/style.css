@@ -1527,3 +1527,4 @@ div.bchapter__title { cursor: default; }
 .bchapter .bchapter__nav .btn { justify-content: center; }
 .bchapter .vtag { height: 26px; padding: 0 10px; border: 0; background: var(--surface-2); color: var(--text-2); font-size: 12.5px; }
 .bchapter .tovx { gap: 4px; padding: 0 6px; }
+@media (max-width: 359px) { .bchapter .tovx .ic { display: none; } }

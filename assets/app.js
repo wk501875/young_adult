@@ -403,7 +403,7 @@
    * 화면 (UI)
    * ════════════════════════════════════════════════════════════ */
   const APP = C.appName || '일산교회 청년회';
-  const APP_VERSION = '12.20-j'; // 내 정보 맨 아래에 보임 (휴대폰이 새 버전을 받았는지 확인용)
+  const APP_VERSION = '12.20-k'; // 내 정보 맨 아래에 보임 (휴대폰이 새 버전을 받았는지 확인용)
   // 화면 밝기 (기본: 밝게)
   const darkMQ = window.matchMedia('(prefers-color-scheme: dark)');
   function applyTheme() {
@@ -1538,7 +1538,7 @@
 
         <section class="card wsec">
           <h2 class="wsec__title">말씀</h2>
-          <label class="field"><span class="field__label">본문</span><input class="input" name="verse" value="${esc(draft.verse)}" placeholder="예: 요한복음 15:5"></label>
+          <label class="field"><span class="field__label">본문</span><div class="input rt rt--line" contenteditable="true" role="textbox" aria-label="말씀 본문" data-rt-name="verse" data-ph="예: 요한복음 15:5">${richHtml(draft.verse)}</div></label>
           <label class="field"><span class="field__label">요약</span>${rtField('verseNote', draft.verseNote, '말씀에서 받은 은혜를 간단히', 3)}</label>
         </section>
 
@@ -1589,7 +1589,7 @@
         dept,
         date: String(fd.get('date') || ''), writer: String(fd.get('writer') || '').trim(),
         people, extra, all: [...people, ...extras.filter((n) => !people.includes(n))],
-        verse: String(fd.get('verse') || '').trim(), verseNote: rtv('verseNote'),
+        verse: rtv('verse'), verseNote: rtv('verseNote'),
         share: rtv('share'), etc: rtv('etc'),
         prayers: prayerDraft,
         witness: [...people, ...extras].filter((n) => witnessDraft.has(n)),
@@ -1632,7 +1632,7 @@
       if (d.etc) out.push(['기타', '', d.etc]);
       return out;
     }
-    const toText = (d) => lines(d).map(([k, v, more]) => `■ ${k}${v ? ': ' + v : ''}${more ? '\n' + plain(more) : ''}`).join('\n');
+    const toText = (d) => lines(d).map(([k, v, more]) => `■ ${k}${v ? ': ' + plain(v) : ''}${more ? '\n' + plain(more) : ''}`).join('\n');
     // 참석자: 명단의 b/s로 형제·자매 줄을 나누고, 간증자는 밑줄
     function peopleHtml(d) {
       const w = new Set(d.witness || []);
@@ -1644,7 +1644,7 @@
     // 홈페이지 본문: 소제목은 굵게, 빈 줄 없이 (홈페이지 글쓰기 길로 올려서 꾸밈이 살아남음)
     const toHtml = (d) => lines(d).map(([k, v, more]) => (k.startsWith('참석자')
       ? `<p><b>■ ${esc(k)}</b></p>${peopleHtml(d)}`
-      : `<p><b>■ ${esc(k)}</b>${v ? ': ' + esc(v) : ''}</p>${more ? more.split('\n').map((l) => `<p>${rich(l) || '<br>'}</p>`).join('') : ''}`)).join('');
+      : `<p><b>■ ${esc(k)}</b>${v ? ': ' + rich(v) : ''}</p>${more ? more.split('\n').map((l) => `<p>${rich(l) || '<br>'}</p>`).join('') : ''}`)).join('');
 
     let savedTimer;
     function update(save = true) {

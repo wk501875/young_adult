@@ -70,16 +70,19 @@
     return r;
   }
   // 글꼴 꾸밈: 앱 안에서는 **굵게**, {빨강:글자} 표시로 저장하고, 홈페이지에는 진짜 굵게·색 글씨로 보냄
-  const RT_COLORS = [['빨강', '#d93025'], ['파랑', '#1a73e8'], ['초록', '#188038'], ['주황', '#e8710a'], ['보라', '#8e24aa']];
-  const RT_C = /\{(빨강|파랑|초록|주황|보라):([^{}]+?)\}/g, RT_B = /\*\*(.+?)\*\*/g;
-  const rich = (l) => esc(l).replace(RT_C, (_, n, t) => `<span style="color:${RT_COLORS.find((x) => x[0] === n)[1]}">${t}</span>`).replace(RT_B, '<b>$1</b>');
+  const RT_COLORS = [['빨강', '#d93025'], ['주황', '#e8710a'], ['노랑', '#f9ab00'], ['연두', '#7cb342'], ['초록', '#188038'], ['하늘', '#12b5cb'],
+    ['파랑', '#1a73e8'], ['남색', '#3949ab'], ['보라', '#8e24aa'], ['분홍', '#d81b60'], ['갈색', '#795548'], ['회색', '#5f6368']];
+  // {빨강:글자} 또는 고른 색 {#12ab34:글자}
+  const RT_C = new RegExp(`\\{(${RT_COLORS.map((x) => x[0]).join('|')}|#[0-9a-fA-F]{6}):([^{}]+?)\\}`, 'g'), RT_B = /\*\*(.+?)\*\*/g;
+  const rtHex = (n) => (n[0] === '#' ? n.toLowerCase() : (RT_COLORS.find((x) => x[0] === n) || ['', '#000000'])[1]);
+  const rich = (l) => esc(l).replace(RT_C, (_, n, t) => `<span style="color:${rtHex(n)}">${t}</span>`).replace(RT_B, '<b>$1</b>');
   const plain = (l) => String(l || '').replace(RT_C, '$2').replace(RT_B, '$1');
   const richHtml = (s) => String(s || '').split('\n').map(rich).join('<br>');
   const rtField = (name, val, ph, rows) => `<div class="textarea rt" contenteditable="true" role="textbox" aria-multiline="true" aria-label="${esc(ph)}" data-rt-name="${name}" data-ph="${esc(ph)}" style="min-height:${rows * 1.6 + 1.4}em">${richHtml(val)}</div>`;
   function rtColorName(c) {
     const m = String(c).match(/\d+/g); if (!m || m.length < 3) return '';
     const hex = '#' + m.slice(0, 3).map((x) => (+x).toString(16).padStart(2, '0')).join('');
-    return (RT_COLORS.find((x) => x[1] === hex) || [''])[0];
+    return (RT_COLORS.find((x) => x[1] === hex) || [hex])[0];
   }
   // 꾸민 칸 → **굵게**·{색:글자} 글
   function fromRich(el) {
@@ -98,7 +101,7 @@
           if (block && out && !out.endsWith('\n')) out += '\n';
           const col = c.style?.color || (c.tagName === 'FONT' ? c.getAttribute('color') : '');
           const fw = c.style?.fontWeight;
-          walk(c, col ? (rtColorName(col) || (/^#/.test(col) ? (RT_COLORS.find((x) => x[1] === col.toLowerCase()) || [''])[0] : '')) : color,
+          walk(c, col ? (rtColorName(col) || (/^#/.test(col) ? (RT_COLORS.find((x) => x[1] === col.toLowerCase()) || [col.toLowerCase()])[0] : '')) : color,
             bold || /^(B|STRONG)$/.test(c.tagName) || fw === 'bold' || +fw >= 600);
           if (block && !out.endsWith('\n')) out += '\n';
         }
@@ -400,7 +403,7 @@
    * 화면 (UI)
    * ════════════════════════════════════════════════════════════ */
   const APP = C.appName || '일산교회 청년회';
-  const APP_VERSION = '12.20-i'; // 내 정보 맨 아래에 보임 (휴대폰이 새 버전을 받았는지 확인용)
+  const APP_VERSION = '12.20-j'; // 내 정보 맨 아래에 보임 (휴대폰이 새 버전을 받았는지 확인용)
   // 화면 밝기 (기본: 밝게)
   const darkMQ = window.matchMedia('(prefers-color-scheme: dark)');
   function applyTheme() {
@@ -1671,14 +1674,29 @@
     // 글꼴 단추: 내용 칸(요약·나눔·기도제목·기타)을 누르면 그 칸 위에 나타남
     const $bar = document.createElement('div');
     $bar.className = 'rtbar'; $bar.setAttribute('role', 'toolbar'); $bar.setAttribute('aria-label', '글꼴'); $bar.hidden = true;
-    $bar.innerHTML = `<button type="button" class="rtbtn rtbtn--b" data-rt="b" aria-label="굵게">B</button>${RT_COLORS.map(([n, c]) => `<button type="button" class="rtbtn rtbtn--c" data-rt="${n}" aria-label="${n} 글씨" style="--c:${c}"></button>`).join('')}<button type="button" class="rtbtn rtbtn--x" data-rt="x" aria-label="꾸밈 지우기">✕</button><span class="rtbar__hint">글자를 고른 뒤 누르세요</span>`;
+    $bar.innerHTML = `<button type="button" class="rtbtn rtbtn--b" data-rt="b" aria-label="굵게">B</button>${RT_COLORS.map(([n, c]) => `<button type="button" class="rtbtn rtbtn--c" data-rt="${n}" aria-label="${n} 글씨" style="--c:${c}"></button>`).join('')}<label class="rtbtn rtbtn--more" aria-label="다른 색 고르기"><input type="color" id="rtPick" value="#d93025"></label><button type="button" class="rtbtn rtbtn--x" data-rt="x" aria-label="꾸밈 지우기">✕</button><span class="rtbar__hint">글자를 고른 뒤 누르세요</span>`;
+    // 무지개 단추(다른 색)는 색 고르는 창이 떠서 고른 글자가 풀리므로, 마지막으로 고른 범위를 기억해 둠
+    let rtRange = null;
+    document.addEventListener('selectionchange', () => {
+      if (!$f.isConnected) return;
+      const s = getSelection(); if (!s.rangeCount) return;
+      const r = s.getRangeAt(0); if (r.commonAncestorContainer.parentElement?.closest?.('.rt') || r.commonAncestorContainer.closest?.('.rt')) rtRange = r.cloneRange();
+    });
+    $bar.querySelector('#rtPick').addEventListener('input', (e) => {
+      if (!rtRange) return;
+      const s = getSelection(); s.removeAllRanges(); s.addRange(rtRange);
+      document.execCommand('styleWithCSS', false, true);
+      document.execCommand('foreColor', false, e.target.value);
+      rtRange = s.rangeCount ? s.getRangeAt(0).cloneRange() : rtRange;
+      update();
+    });
     $f.addEventListener('focusin', (e) => {
       const el = e.target.closest('.rt'); if (!el) return;
       const at = el.closest('.prayer-inputs') || el;
       if ($bar.nextElementSibling !== at) at.before($bar);
       $bar.hidden = false;
     });
-    $bar.addEventListener('mousedown', (e) => e.preventDefault()); // 고른 글자가 풀리지 않게
+    $bar.addEventListener('mousedown', (e) => { if (!e.target.closest('.rtbtn--more')) e.preventDefault(); }); // 고른 글자가 풀리지 않게
     $bar.addEventListener('click', (e) => {
       const b = e.target.closest('[data-rt]'); if (!b) return;
       const k = b.dataset.rt;

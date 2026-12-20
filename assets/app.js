@@ -144,6 +144,8 @@
     let who = '';
     const PERSON = String.raw`([가-힣]{2,5}[bsBS]?)\s*(?:[(（]([^)）]*)[)）])?\s*[:：\-–]\s*`;
     const split = lines.flatMap((raw) => String(raw).split(/\s+(?=[가-힣]{2,5}[bsBS]\s*(?:[(（][^)）]*[)）])?\s*[:：])/));
+    // 줄 앞 "- 이름s: …"에서 줄표만 떨어져 나온 조각은 버림 (빈 기도제목이 생기지 않게)
+    split.splice(0, split.length, ...split.filter((s) => !/^\s*[-–·•*▷▶]?\s*$/.test(s)));
     for (const raw of split) {
       const l = raw.trim();
       if (!l) continue;
@@ -357,7 +359,7 @@
    * 화면 (UI)
    * ════════════════════════════════════════════════════════════ */
   const APP = C.appName || '일산교회 청년회';
-  const APP_VERSION = '12.20-c'; // 내 정보 맨 아래에 보임 (휴대폰이 새 버전을 받았는지 확인용)
+  const APP_VERSION = '12.20-d'; // 내 정보 맨 아래에 보임 (휴대폰이 새 버전을 받았는지 확인용)
   // 화면 밝기 (기본: 밝게)
   const darkMQ = window.matchMedia('(prefers-color-scheme: dark)');
   function applyTheme() {

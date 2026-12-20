@@ -403,7 +403,7 @@
    * 화면 (UI)
    * ════════════════════════════════════════════════════════════ */
   const APP = C.appName || '일산교회 청년회';
-  const APP_VERSION = '12.20-l'; // 내 정보 맨 아래에 보임 (휴대폰이 새 버전을 받았는지 확인용)
+  const APP_VERSION = '12.20-m'; // 내 정보 맨 아래에 보임 (휴대폰이 새 버전을 받았는지 확인용)
   // 화면 밝기 (기본: 밝게)
   const darkMQ = window.matchMedia('(prefers-color-scheme: dark)');
   function applyTheme() {
@@ -1538,8 +1538,8 @@
 
         <section class="card wsec">
           <h2 class="wsec__title">말씀</h2>
-          <label class="field"><span class="field__label">본문</span><div class="input rt rt--line" contenteditable="true" role="textbox" aria-label="말씀 본문" data-rt-name="verse" data-ph="예: 요한복음 15:5">${richHtml(draft.verse)}</div></label>
-          <label class="field"><span class="field__label">요약</span>${rtField('verseNote', draft.verseNote, '말씀에서 받은 은혜를 간단히', 3)}</label>
+          <div class="field"><span class="field__label">본문</span><div class="input rt rt--line" contenteditable="true" role="textbox" aria-label="말씀 본문" data-rt-name="verse" data-ph="예: 요한복음 15:5">${richHtml(draft.verse)}</div></div>
+          <div class="field"><span class="field__label">요약</span>${rtField('verseNote', draft.verseNote, '말씀에서 받은 은혜를 간단히', 3)}</div>
         </section>
 
         <section class="card wsec">
@@ -1609,7 +1609,7 @@
       const cur = [...$p.querySelectorAll('[data-name]')].map((i) => i.dataset.name).join('|');
       if (cur === all.join('|') && cur) return;
       $p.innerHTML = all.length
-        ? all.map((n) => `<label class="prayer-input">${avatar(n, '', 'sm')}<span class="prayer-input__name">${esc(n)}</span><div class="input rt rt--line" contenteditable="true" role="textbox" aria-label="${esc(cleanName(n))} 기도제목" data-name="${esc(n)}" data-ph="기도제목">${richHtml(prayerDraft[n])}</div></label>`).join('')
+        ? all.map((n) => `<div class="prayer-input">${avatar(n, '', 'sm')}<span class="prayer-input__name">${esc(n)}</span><div class="input rt rt--line" contenteditable="true" role="textbox" aria-label="${esc(cleanName(n))} 기도제목" data-name="${esc(n)}" data-ph="기도제목">${richHtml(prayerDraft[n])}</div></div>`).join('')
         : `<p class="hint">참석자를 고르면 사람마다 칸이 생겨요</p>`;
     }
     // 게시판에서 쓰던 제목 모양: "[2026 순종부] 2026.10.24 토요교제" (부서 없으면 "2026.10.24 청년회 토요교제")
@@ -1693,7 +1693,7 @@
     });
     $f.addEventListener('focusin', (e) => {
       const el = e.target.closest('.rt'); if (!el) return;
-      const at = el.closest('.prayer-inputs') || el;
+      const at = el.closest('.prayer-inputs') || el.closest('.field') || el;
       if ($bar.nextElementSibling !== at) at.before($bar);
       $bar.hidden = false;
     });

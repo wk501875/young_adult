@@ -138,17 +138,20 @@
   // 세 가지 양식을 모두 읽음
   //  · 앱/한 줄:   "- 김가람: 내용"  "심윤서s - 백영주 (대학동기) : 내용"   (순종부 등)
   //  · 이름 머리줄: "▷최준식b" 다음 줄들에 "- 최승만 (큰 아버지) : 내용"       (사랑부 등)
+  //  · 괄호 설명:   "김민수b (전 직장 동료) : 내용 김민수b (…): 내용"  — 한 줄에 여러 명이어도 나눠 읽음 (충성부 등)
   function prayersFrom(lines) {
     const out = [];
     let who = '';
-    for (const raw of lines) {
+    const PERSON = String.raw`([가-힣]{2,5}[bsBS]?)\s*(?:[(（]([^)）]*)[)）])?\s*[:：\-–]\s*`;
+    const split = lines.flatMap((raw) => String(raw).split(/\s+(?=[가-힣]{2,5}[bsBS]\s*(?:[(（][^)）]*[)）])?\s*[:：])/));
+    for (const raw of split) {
       const l = raw.trim();
       if (!l) continue;
       const head = l.match(/^[▷▶►▸]\s*([가-힣]{2,5})\s*[bsBS]?\s*[:：]?\s*$/) || l.match(/^([가-힣]{2,5})[bsBS]\s*[:：]?\s*$/);
       if (head) { who = cleanName(head[1]); continue; }
       if (who && /^[-–·•*]/.test(l)) { out.push({ name: who, text: l.replace(/^[-–·•*]\s*/, '').trim() }); continue; }
-      const m = l.match(/^[-·•*▷▶]?\s*([가-힣]{2,5}[bsBS]?)\s*[:：\-–]\s*(.+)$/);
-      if (m) { who = ''; out.push({ name: cleanName(m[1]), text: m[2].trim() }); continue; }
+      const m = l.match(new RegExp(`^[-·•*▷▶]?\\s*${PERSON}(.+)$`));
+      if (m) { who = ''; out.push({ name: cleanName(m[1]), text: (m[2] ? `(${m[2].trim()}) ` : '') + m[3].trim() }); continue; }
       if (out.length && !/^[-–·•*]/.test(l)) out[out.length - 1].text += ' ' + l;
       else out.push({ name: who, text: l.replace(/^[-–·•*]\s*/, '') });
     }
@@ -352,7 +355,7 @@
    * 화면 (UI)
    * ════════════════════════════════════════════════════════════ */
   const APP = C.appName || '일산교회 청년회';
-  const APP_VERSION = '12.19-f'; // 내 정보 맨 아래에 보임 (휴대폰이 새 버전을 받았는지 확인용)
+  const APP_VERSION = '12.20-b'; // 내 정보 맨 아래에 보임 (휴대폰이 새 버전을 받았는지 확인용)
   // 화면 밝기 (기본: 밝게)
   const darkMQ = window.matchMedia('(prefers-color-scheme: dark)');
   function applyTheme() {
@@ -988,7 +991,8 @@
     };
     const keys = Object.keys(p.sec || {});
     const body = keys.length >= 2
-      ? keys.map((k) => (RENDER[k] ? RENDER[k]() : sec(esc(k), 'pin', para((p.sec[k] || []).join('\n'))))).join('')
+      // 참석 소제목 없이 맨 앞 'B - 이름…'으로 적은 글도 참석 칸을 맨 위에
+      ? (keys.includes('people') ? '' : people) + keys.map((k) => (RENDER[k] ? RENDER[k]() : sec(esc(k), 'pin', para((p.sec[k] || []).join('\n'))))).join('')
       : `${people}<div class="sec raw-html">${sanitize(p.body) || '<p class="muted">본문이 없어요</p>'}</div>`;
     const photos = p.photos.length
       ? sec('사진', 'image', `<div class="gallery g-${Math.min(p.photos.length, 4)}">${p.photos.map((u, i) => `<button type="button" class="gallery__item" data-photo="${i}" aria-label="사진 ${i + 1} 크게 보기">${imgTag(u)}</button>`).join('')}</div>`, `<small>${p.photos.length}장</small>`)

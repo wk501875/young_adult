@@ -355,7 +355,7 @@
    * 화면 (UI)
    * ════════════════════════════════════════════════════════════ */
   const APP = C.appName || '일산교회 청년회';
-  const APP_VERSION = '12.20-a'; // 내 정보 맨 아래에 보임 (휴대폰이 새 버전을 받았는지 확인용)
+  const APP_VERSION = '12.20-b'; // 내 정보 맨 아래에 보임 (휴대폰이 새 버전을 받았는지 확인용)
   // 화면 밝기 (기본: 밝게)
   const darkMQ = window.matchMedia('(prefers-color-scheme: dark)');
   function applyTheme() {
@@ -991,7 +991,8 @@
     };
     const keys = Object.keys(p.sec || {});
     const body = keys.length >= 2
-      ? keys.map((k) => (RENDER[k] ? RENDER[k]() : sec(esc(k), 'pin', para((p.sec[k] || []).join('\n'))))).join('')
+      // 참석 소제목 없이 맨 앞 'B - 이름…'으로 적은 글도 참석 칸을 맨 위에
+      ? (keys.includes('people') ? '' : people) + keys.map((k) => (RENDER[k] ? RENDER[k]() : sec(esc(k), 'pin', para((p.sec[k] || []).join('\n'))))).join('')
       : `${people}<div class="sec raw-html">${sanitize(p.body) || '<p class="muted">본문이 없어요</p>'}</div>`;
     const photos = p.photos.length
       ? sec('사진', 'image', `<div class="gallery g-${Math.min(p.photos.length, 4)}">${p.photos.map((u, i) => `<button type="button" class="gallery__item" data-photo="${i}" aria-label="사진 ${i + 1} 크게 보기">${imgTag(u)}</button>`).join('')}</div>`, `<small>${p.photos.length}장</small>`)

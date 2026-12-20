@@ -69,6 +69,7 @@
     }
     return r;
   }
+  const RT_COLORS = [['빨강', '#d93025'], ['파랑', '#1a73e8'], ['초록', '#188038'], ['주황', '#e8710a'], ['보라', '#8e24aa']];
   async function uploadPhoto(blob, name) {
     const fd = new FormData();
     fd.append('hash', auth.hash);
@@ -362,7 +363,7 @@
    * 화면 (UI)
    * ════════════════════════════════════════════════════════════ */
   const APP = C.appName || '일산교회 청년회';
-  const APP_VERSION = '12.20-g'; // 내 정보 맨 아래에 보임 (휴대폰이 새 버전을 받았는지 확인용)
+  const APP_VERSION = '12.20-h'; // 내 정보 맨 아래에 보임 (휴대폰이 새 버전을 받았는지 확인용)
   // 화면 밝기 (기본: 밝게)
   const darkMQ = window.matchMedia('(prefers-color-scheme: dark)');
   function applyTheme() {
@@ -1503,6 +1504,11 @@
 
         <section class="card wsec">
           <h2 class="wsec__title">나눔</h2>
+          <div class="rtbar" role="toolbar" aria-label="나눔 글꼴">
+            <button type="button" class="rtbtn rtbtn--b" data-rt="b" aria-label="굵게">B</button>
+            ${RT_COLORS.map(([n, c]) => `<button type="button" class="rtbtn rtbtn--c" data-rt="${n}" aria-label="${n} 글씨" style="--c:${c}"></button>`).join('')}
+            <span class="rtbar__hint">글자를 고른 뒤 누르세요</span>
+          </div>
           <textarea class="textarea" name="share" rows="5" placeholder="함께 나눈 이야기" aria-label="나눔">${esc(draft.share)}</textarea>
         </section>
 
@@ -1570,6 +1576,10 @@
         ? all.map((n) => `<label class="prayer-input">${avatar(n, '', 'sm')}<span class="prayer-input__name">${esc(n)}</span><input class="input" data-name="${esc(n)}" value="${esc(prayerDraft[n] || '')}" placeholder="기도제목"></label>`).join('')
         : `<p class="hint">참석자를 고르면 사람마다 칸이 생겨요</p>`;
     }
+    // 나눔 꾸밈: **굵게**, {빨강:글자} → 홈페이지에서 굵게·색 글씨
+    const rich = (l) => esc(l)
+      .replace(/\{(빨강|파랑|초록|주황|보라):([^{}]+?)\}/g, (_, n, t) => `<span style="color:${RT_COLORS.find((x) => x[0] === n)[1]}">${t}</span>`)
+      .replace(/\*\*(.+?)\*\*/g, '<b>$1</b>');
     // 게시판에서 쓰던 제목 모양: "[2026 순종부] 2026.10.24 토요교제" (부서 없으면 "2026.10.24 청년회 토요교제")
     const titleOf = (d) => {
       const dt = parseDate(d.date) || new Date();
@@ -1602,7 +1612,7 @@
     // 홈페이지 본문: 소제목은 굵게, 빈 줄 없이 (홈페이지 글쓰기 길로 올려서 꾸밈이 살아남음)
     const toHtml = (d) => lines(d).map(([k, v, more]) => (k.startsWith('참석자')
       ? `<p><b>■ ${esc(k)}</b></p>${peopleHtml(d)}`
-      : `<p><b>■ ${esc(k)}</b>${v ? ': ' + esc(v) : ''}</p>${more ? more.split('\n').map((l) => `<p>${esc(l) || '<br>'}</p>`).join('') : ''}`)).join('');
+      : `<p><b>■ ${esc(k)}</b>${v ? ': ' + esc(v) : ''}</p>${more ? more.split('\n').map((l) => `<p>${rich(l) || '<br>'}</p>`).join('') : ''}`)).join('');
 
     let savedTimer;
     function update(save = true) {
@@ -1629,6 +1639,15 @@
     }
     $f.addEventListener('input', () => update());
     $f.addEventListener('change', () => update());
+    // 나눔 꾸밈 단추: 고른 글자를 **…** 또는 {색:…}로 감쌈
+    $f.querySelector('.rtbar')?.addEventListener('click', (e) => {
+      const b = e.target.closest('[data-rt]'); if (!b) return;
+      const ta = $f.querySelector('[name="share"]');
+      const [a, z] = [ta.selectionStart, ta.selectionEnd];
+      const sel = ta.value.slice(a, z) || '글자';
+      ta.setRangeText(b.dataset.rt === 'b' ? `**${sel}**` : `{${b.dataset.rt}:${sel}}`, a, z, 'select');
+      ta.focus(); update();
+    });
     document.getElementById('witness')?.addEventListener('click', (e) => { const b = e.target.closest('[data-w]'); if (!b) return; const n = b.dataset.w; if (witnessDraft.has(n)) witnessDraft.delete(n); else witnessDraft.add(n); update(); });
     $f.addEventListener('submit', (e) => e.preventDefault());
     document.getElementById('allBtn')?.addEventListener('click', () => {

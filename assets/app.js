@@ -143,21 +143,23 @@
     const out = [];
     let who = '';
     const PERSON = String.raw`([가-힣]{2,5}[bsBS]?)\s*(?:[(（]([^)）]*)[)）])?\s*[:：\-–]\s*`;
+    // 줄머리 표시: - · • * 또는 ⭐️ 같은 그림 글자
+    const BUL = /^(?:[-–·•*]|\p{Extended_Pictographic})/u, BUL_X = /^(?:[-–·•*\uFE0F\u200d]|\p{Extended_Pictographic})+\s*/u;
     const split = lines.flatMap((raw) => String(raw).split(/\s+(?=[가-힣]{2,5}[bsBS]\s*(?:[(（][^)）]*[)）])?\s*[:：])/));
     // 줄 앞 "- 이름s: …"에서 줄표만 떨어져 나온 조각은 버림 (빈 기도제목이 생기지 않게)
     split.splice(0, split.length, ...split.filter((s) => !/^\s*[-–·•*▷▶]?\s*$/.test(s)));
     for (const raw of split) {
       const l = raw.trim();
       if (!l) continue;
-      const head = l.match(/^[▷▶►▸]\s*([가-힣]{2,5})\s*[bsBS]?\s*[:：]?\s*$/) || l.match(/^([가-힣]{2,5})[bsBS]\s*[:：]?\s*$/);
+      const head = l.match(/^[▷▶►▸]\s*([가-힣]{2,5})\s*[bsBS]?\s*[:：]?\s*$/) || l.match(/^(?:[-–·•*]\s*)?([가-힣]{2,5})[bsBS]\s*[:：]?\s*$/);
       if (head) { who = cleanName(head[1]); continue; }
-      if (who && /^[-–·•*]/.test(l)) { out.push({ name: who, text: l.replace(/^[-–·•*]\s*/, '').trim() }); continue; }
+      if (who && BUL.test(l)) { out.push({ name: who, text: l.replace(BUL_X, '').trim() }); continue; }
       const m = l.match(new RegExp(`^[-·•*▷▶]?\\s*${PERSON}(.+)$`));
       // 괄호 설명은 다른 부서처럼 '대상 : 내용'으로: "김일경 전 직장 동료" → "김일경 (전 직장 동료) : …"
       const tgt = (n) => { const t = n.trim(); const h = t.match(/^([가-힣]{2,4})\s+(.+)$/); return h ? `${h[1]} (${h[2]})` : t; };
       if (m) { who = ''; out.push({ name: cleanName(m[1]), text: (m[2] ? `${tgt(m[2])} : ` : '') + m[3].trim() }); continue; }
-      if (out.length && !/^[-–·•*]/.test(l)) out[out.length - 1].text += ' ' + l;
-      else out.push({ name: who, text: l.replace(/^[-–·•*]\s*/, '') });
+      if (out.length && !BUL.test(l)) out[out.length - 1].text += ' ' + l;
+      else out.push({ name: who, text: l.replace(BUL_X, '') });
     }
     return out;
   }
@@ -359,7 +361,7 @@
    * 화면 (UI)
    * ════════════════════════════════════════════════════════════ */
   const APP = C.appName || '일산교회 청년회';
-  const APP_VERSION = '12.20-d'; // 내 정보 맨 아래에 보임 (휴대폰이 새 버전을 받았는지 확인용)
+  const APP_VERSION = '12.20-e'; // 내 정보 맨 아래에 보임 (휴대폰이 새 버전을 받았는지 확인용)
   // 화면 밝기 (기본: 밝게)
   const darkMQ = window.matchMedia('(prefers-color-scheme: dark)');
   function applyTheme() {

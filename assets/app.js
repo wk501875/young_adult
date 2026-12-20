@@ -151,7 +151,9 @@
       if (head) { who = cleanName(head[1]); continue; }
       if (who && /^[-–·•*]/.test(l)) { out.push({ name: who, text: l.replace(/^[-–·•*]\s*/, '').trim() }); continue; }
       const m = l.match(new RegExp(`^[-·•*▷▶]?\\s*${PERSON}(.+)$`));
-      if (m) { who = ''; out.push({ name: cleanName(m[1]), text: (m[2] ? `(${m[2].trim()}) ` : '') + m[3].trim() }); continue; }
+      // 괄호 설명은 다른 부서처럼 '대상 : 내용'으로: "김일경 전 직장 동료" → "김일경 (전 직장 동료) : …"
+      const tgt = (n) => { const t = n.trim(); const h = t.match(/^([가-힣]{2,4})\s+(.+)$/); return h ? `${h[1]} (${h[2]})` : t; };
+      if (m) { who = ''; out.push({ name: cleanName(m[1]), text: (m[2] ? `${tgt(m[2])} : ` : '') + m[3].trim() }); continue; }
       if (out.length && !/^[-–·•*]/.test(l)) out[out.length - 1].text += ' ' + l;
       else out.push({ name: who, text: l.replace(/^[-–·•*]\s*/, '') });
     }
@@ -355,7 +357,7 @@
    * 화면 (UI)
    * ════════════════════════════════════════════════════════════ */
   const APP = C.appName || '일산교회 청년회';
-  const APP_VERSION = '12.20-b'; // 내 정보 맨 아래에 보임 (휴대폰이 새 버전을 받았는지 확인용)
+  const APP_VERSION = '12.20-c'; // 내 정보 맨 아래에 보임 (휴대폰이 새 버전을 받았는지 확인용)
   // 화면 밝기 (기본: 밝게)
   const darkMQ = window.matchMedia('(prefers-color-scheme: dark)');
   function applyTheme() {

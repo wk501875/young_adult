@@ -403,7 +403,7 @@
    * 화면 (UI)
    * ════════════════════════════════════════════════════════════ */
   const APP = C.appName || '일산교회 청년회';
-  const APP_VERSION = '12.20-k'; // 내 정보 맨 아래에 보임 (휴대폰이 새 버전을 받았는지 확인용)
+  const APP_VERSION = '12.20-l'; // 내 정보 맨 아래에 보임 (휴대폰이 새 버전을 받았는지 확인용)
   // 화면 밝기 (기본: 밝게)
   const darkMQ = window.matchMedia('(prefers-color-scheme: dark)');
   function applyTheme() {
@@ -1627,7 +1627,7 @@
       out.push([`참석자 (${d.all.length}명)`, d.all.join(', ')]);
       if (d.verse || d.verseNote) out.push(['말씀', d.verse, d.verseNote]);
       if (d.share) out.push(['나눔', '', d.share]);
-      const pr = d.all.filter((n) => (d.prayers[n] || '').trim()).map((n) => `- ${cleanName(n)}: ${d.prayers[n].trim()}`);
+      const pr = d.all.filter((n) => (d.prayers[n] || '').trim()).map((n) => `- ${n.trim().replace(/[BS]$/, (x) => x.toLowerCase())}: ${d.prayers[n].trim()}`);
       if (pr.length) out.push(['기도제목', '', pr.join('\n')]);
       if (d.etc) out.push(['기타', '', d.etc]);
       return out;
@@ -1636,7 +1636,8 @@
     // 참석자: 명단의 b/s로 형제·자매 줄을 나누고, 간증자는 밑줄
     function peopleHtml(d) {
       const w = new Set(d.witness || []);
-      const nm = (n) => (w.has(n) ? `<u>${esc(cleanName(n))}</u>` : esc(cleanName(n)));
+      const bs = (n) => n.trim().replace(/[BS]$/, (x) => x.toLowerCase()); // 형제는 이름 뒤 b, 자매는 s
+      const nm = (n) => (w.has(n) ? `<u>${esc(bs(n))}</u>` : esc(bs(n)));
       const b = d.all.filter((n) => /[bB]$/.test(n.trim())), s = d.all.filter((n) => /[sS]$/.test(n.trim()));
       const o = d.all.filter((n) => !/[bBsS]$/.test(n.trim()));
       return [b.length && `<p>형제 - ${b.map(nm).join(', ')}</p>`, s.length && `<p>자매 - ${s.map(nm).join(', ')}</p>`, o.length && `<p>${o.map(nm).join(', ')}</p>`].filter(Boolean).join('');

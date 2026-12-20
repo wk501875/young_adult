@@ -138,17 +138,20 @@
   // 세 가지 양식을 모두 읽음
   //  · 앱/한 줄:   "- 김가람: 내용"  "심윤서s - 백영주 (대학동기) : 내용"   (순종부 등)
   //  · 이름 머리줄: "▷최준식b" 다음 줄들에 "- 최승만 (큰 아버지) : 내용"       (사랑부 등)
+  //  · 괄호 설명:   "김민수b (전 직장 동료) : 내용 김민수b (…): 내용"  — 한 줄에 여러 명이어도 나눠 읽음 (충성부 등)
   function prayersFrom(lines) {
     const out = [];
     let who = '';
-    for (const raw of lines) {
+    const PERSON = String.raw`([가-힣]{2,5}[bsBS]?)\s*(?:[(（]([^)）]*)[)）])?\s*[:：\-–]\s*`;
+    const split = lines.flatMap((raw) => String(raw).split(/\s+(?=[가-힣]{2,5}[bsBS]\s*(?:[(（][^)）]*[)）])?\s*[:：])/));
+    for (const raw of split) {
       const l = raw.trim();
       if (!l) continue;
       const head = l.match(/^[▷▶►▸]\s*([가-힣]{2,5})\s*[bsBS]?\s*[:：]?\s*$/) || l.match(/^([가-힣]{2,5})[bsBS]\s*[:：]?\s*$/);
       if (head) { who = cleanName(head[1]); continue; }
       if (who && /^[-–·•*]/.test(l)) { out.push({ name: who, text: l.replace(/^[-–·•*]\s*/, '').trim() }); continue; }
-      const m = l.match(/^[-·•*▷▶]?\s*([가-힣]{2,5}[bsBS]?)\s*[:：\-–]\s*(.+)$/);
-      if (m) { who = ''; out.push({ name: cleanName(m[1]), text: m[2].trim() }); continue; }
+      const m = l.match(new RegExp(`^[-·•*▷▶]?\\s*${PERSON}(.+)$`));
+      if (m) { who = ''; out.push({ name: cleanName(m[1]), text: (m[2] ? `(${m[2].trim()}) ` : '') + m[3].trim() }); continue; }
       if (out.length && !/^[-–·•*]/.test(l)) out[out.length - 1].text += ' ' + l;
       else out.push({ name: who, text: l.replace(/^[-–·•*]\s*/, '') });
     }
@@ -352,7 +355,7 @@
    * 화면 (UI)
    * ════════════════════════════════════════════════════════════ */
   const APP = C.appName || '일산교회 청년회';
-  const APP_VERSION = '12.19-f'; // 내 정보 맨 아래에 보임 (휴대폰이 새 버전을 받았는지 확인용)
+  const APP_VERSION = '12.20-a'; // 내 정보 맨 아래에 보임 (휴대폰이 새 버전을 받았는지 확인용)
   // 화면 밝기 (기본: 밝게)
   const darkMQ = window.matchMedia('(prefers-color-scheme: dark)');
   function applyTheme() {

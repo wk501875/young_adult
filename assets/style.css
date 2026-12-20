@@ -1540,3 +1540,8 @@ div.bchapter__title { cursor: default; }
 .rtbtn--c::after { content: ''; display: block; width: 16px; height: 16px; margin: auto; border-radius: 999px; background: var(--c); }
 .rtbtn:active { transform: scale(.94); }
 .rtbar__hint { font-size: 12px; color: var(--text-3); margin-left: 2px; }
+/* 글쓰기: 꾸밀 수 있는 칸 */
+.rt { white-space: pre-wrap; overflow-wrap: anywhere; cursor: text; }
+.rt:empty::before { content: attr(data-ph); color: var(--text-3); pointer-events: none; }
+.rt--line { min-height: 0; white-space: normal; }
+.rtbtn--x { font-size: 13px; color: var(--text-2); }

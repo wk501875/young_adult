@@ -1058,9 +1058,13 @@ async function webWrite(env, p) {
   const html = String(p.content || '').replace(WEB_TAGS, '').replace(/\son\w+\s*=\s*("[^"]*"|'[^']*'|[^\s>]+)/gi, '');
   // 홈페이지 onSubmit()과 같은 바꿔 쓰기 (& " ' 를 약속된 글자로)
   const descript = html.replace(/&/g, '**').replace(/"/g, 'dqut').replace(/'/g, 'squt');
+  // 사진: 깨사모 업로드 API가 준 fileId·fileName을 홈페이지 글쓰기와 같은 이름(fileId[]·fileName[])으로 붙임
+  const ids = Array.isArray(p.fileId) ? p.fileId : [], names = Array.isArray(p.fileName) ? p.fileName : [];
+  const files = new URLSearchParams();
+  ids.forEach((id, i) => { files.append('fileId[]', id); files.append('fileName[]', names[i] || ''); files.append('col_size[]', '2'); });
   const f = new URLSearchParams({
     mode: 'edit', username: String(p.username || ''), notice: '0', edt_head_uid: '', subject, pw: '', views: '0',
-    front_on: '1', limit: '0', tags: '', sitelink: '', medialink: '', fileOrder: String(p.fileOrder || ''), process: '',
+    front_on: '1', limit: '0', tags: '', sitelink: '', medialink: '', fileOrder: ids.map((id) => `n:${id}`).join(','), process: '',
     flag: '1', chId: String(p.chId || '86'), uid: '', use_kind: '1', parent_uid: '', boardId, group_uid: '', head_uid: '',
     Userid: String(p.userid || ''), onesize: '104857600', totalsize: '104857600', current_allsize: '0', cId: '',
     menu_num: '4', smenu_num: '3', position: '', abtype: '', g_churchid: '', gCode: '684',
@@ -1070,7 +1074,7 @@ async function webWrite(env, p) {
     const res = await fetch(WEB_BOARD, {
       method: 'POST',
       headers: { 'Content-Type': 'application/x-www-form-urlencoded; charset=UTF-8', 'User-Agent': UA, 'X-Requested-With': 'XMLHttpRequest', Cookie: `hash=${encodeURIComponent(p.hash)}`, Referer: 'https://church.jbch.org/age/board/write.php' },
-      body: `${f.toString()}&content=${encodeURIComponent(descript)}`,
+      body: `${files.toString()}${files.toString() ? '&' : ''}${f.toString()}&content=${encodeURIComponent(descript)}`,
     });
     text = await res.text();
   } catch {

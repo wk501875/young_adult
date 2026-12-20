@@ -1043,6 +1043,48 @@ async function push(env, api, p, raw) {
   return { status: 'error', result: `허용되지 않은 API: ${api}` };
 }
 
+
+// 홈페이지 글쓰기 길로 올리기 (굵게·밑줄 같은 꾸밈이 살아남음).
+// 깨사모 API 글쓰기는 HTML을 글자로 바꿔 저장해서, 홈페이지 '등록' 단추와 같은 process.php로 보냄.
+// 글쓴이 확인은 홈페이지와 같은 hash 쿠키로 함 (본인 hash만 씀, 어디에도 저장 안 함).
+const WEB_BOARD = 'https://church.jbch.org/age/board/process.php';
+const WEB_TAGS = /<(?!\/?(p|br|b|strong|u|span|div)\b)[^>]*>/gi; // 꾸밈 태그만 남기고 나머지는 지움
+async function webWrite(env, p) {
+  if (!p.hash) return { status: 'error', result: 'hash가 필요합니다' };
+  const boardId = String(p.boardId || '');
+  if (!WRITE_BOARDS.includes(boardId)) return { status: 'error', result: '글을 쓸 수 없는 게시판이에요' };
+  const subject = String(p.subject || '').slice(0, 200);
+  if (subject.length < 3) return { status: 'error', result: '제목을 적어 주세요' };
+  const html = String(p.content || '').replace(WEB_TAGS, '').replace(/\son\w+\s*=\s*("[^"]*"|'[^']*'|[^\s>]+)/gi, '');
+  // 홈페이지 onSubmit()과 같은 바꿔 쓰기 (& " ' 를 약속된 글자로)
+  const descript = html.replace(/&/g, '**').replace(/"/g, 'dqut').replace(/'/g, 'squt');
+  // 사진: 깨사모 업로드 API가 준 fileId·fileName을 홈페이지 글쓰기와 같은 이름(fileId[]·fileName[])으로 붙임
+  const ids = Array.isArray(p.fileId) ? p.fileId : [], names = Array.isArray(p.fileName) ? p.fileName : [];
+  const files = new URLSearchParams();
+  ids.forEach((id, i) => { files.append('fileId[]', id); files.append('fileName[]', names[i] || ''); files.append('col_size[]', '2'); });
+  const f = new URLSearchParams({
+    mode: 'edit', username: String(p.username || ''), notice: '0', edt_head_uid: '', subject, pw: '', views: '0',
+    front_on: '1', limit: '0', tags: '', sitelink: '', medialink: '', fileOrder: ids.map((id) => `n:${id}`).join(','), process: '',
+    flag: '1', chId: String(p.chId || '86'), uid: '', use_kind: '1', parent_uid: '', boardId, group_uid: '', head_uid: '',
+    Userid: String(p.userid || ''), onesize: '104857600', totalsize: '104857600', current_allsize: '0', cId: '',
+    menu_num: '4', smenu_num: '3', position: '', abtype: '', g_churchid: '', gCode: '684',
+  });
+  let text;
+  try {
+    const res = await fetch(WEB_BOARD, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/x-www-form-urlencoded; charset=UTF-8', 'User-Agent': UA, 'X-Requested-With': 'XMLHttpRequest', Cookie: `hash=${encodeURIComponent(p.hash)}`, Referer: 'https://church.jbch.org/age/board/write.php' },
+      body: `${files.toString()}${files.toString() ? '&' : ''}${f.toString()}&content=${encodeURIComponent(descript)}`,
+    });
+    text = await res.text();
+  } catch {
+    return { status: 'error', result: '교회 서버에 연결하지 못했어요. 잠시 뒤 다시 해 주세요' };
+  }
+  const r = text.split('@@');
+  if (r[1] === 'insert') { const uid = (String(r[3] || '').match(/uid=(\d+)/) || [])[1] || ''; return { status: 'ok', result: { uid, url: r[3] } }; }
+  if (r[1] === 'double') return { status: 'error', result: '같은 글이 이미 올라가 있어요' };
+  return { status: 'error', result: '홈페이지에 올리지 못했어요', raw: text.slice(0, 300) };
+}
 export async function onRequestPost({ request, env }) {
   if (!env.JBCH_TOKEN) return json({ status: 'error', result: '서버 설정이 아직 안 됐어요 (JBCH_TOKEN)' });
 
@@ -1061,6 +1103,7 @@ export async function onRequestPost({ request, env }) {
   if (/^push_/.test(api)) return json(await push(env, api, clean, params || {}));
   if (/^avatar_/.test(api)) return json(await avatars(env, api, clean, params || {}));
   if (/^seen_/.test(api)) return json(await seen(env, api, clean));
+  if (api === 'web_write') return json(await webWrite(env, clean));
   if (/^tpl_/.test(api)) return json(await templates(env, api, clean, params || {}));
   if (/^r[df]_/.test(api)) return json(await reading(env, api, clean, params || {}));
   if (/^bg_/.test(api)) {

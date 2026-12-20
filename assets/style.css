@@ -1528,3 +1528,8 @@ div.bchapter__title { cursor: default; }
 .bchapter .vtag { height: 26px; padding: 0 10px; border: 0; background: var(--surface-2); color: var(--text-2); font-size: 12.5px; }
 .bchapter .tovx { gap: 4px; padding: 0 6px; }
 @media (max-width: 359px) { .bchapter .tovx .ic { display: none; } }
+/* 글쓰기: 간증자 고르기 */
+.witness { margin-top: 12px; }
+.witness .field__label small { margin-left: 6px; font-weight: 400; color: var(--text-3); }
+.witness .chips { flex-wrap: wrap; overflow: visible; margin: 6px 0 0; }
+.witness .chip[aria-pressed="true"] { background: var(--brand-soft); border-color: var(--brand); color: var(--brand); text-decoration: underline; text-underline-offset: 3px; }

@@ -69,7 +69,44 @@
     }
     return r;
   }
+  // 글꼴 꾸밈: 앱 안에서는 **굵게**, {빨강:글자} 표시로 저장하고, 홈페이지에는 진짜 굵게·색 글씨로 보냄
   const RT_COLORS = [['빨강', '#d93025'], ['파랑', '#1a73e8'], ['초록', '#188038'], ['주황', '#e8710a'], ['보라', '#8e24aa']];
+  const RT_C = /\{(빨강|파랑|초록|주황|보라):([^{}]+?)\}/g, RT_B = /\*\*(.+?)\*\*/g;
+  const rich = (l) => esc(l).replace(RT_C, (_, n, t) => `<span style="color:${RT_COLORS.find((x) => x[0] === n)[1]}">${t}</span>`).replace(RT_B, '<b>$1</b>');
+  const plain = (l) => String(l || '').replace(RT_C, '$2').replace(RT_B, '$1');
+  const richHtml = (s) => String(s || '').split('\n').map(rich).join('<br>');
+  const rtField = (name, val, ph, rows) => `<div class="textarea rt" contenteditable="true" role="textbox" aria-multiline="true" aria-label="${esc(ph)}" data-rt-name="${name}" data-ph="${esc(ph)}" style="min-height:${rows * 1.6 + 1.4}em">${richHtml(val)}</div>`;
+  function rtColorName(c) {
+    const m = String(c).match(/\d+/g); if (!m || m.length < 3) return '';
+    const hex = '#' + m.slice(0, 3).map((x) => (+x).toString(16).padStart(2, '0')).join('');
+    return (RT_COLORS.find((x) => x[1] === hex) || [''])[0];
+  }
+  // 꾸민 칸 → **굵게**·{색:글자} 글
+  function fromRich(el) {
+    let out = '';
+    const walk = (n, color, bold) => {
+      for (const c of n.childNodes) {
+        if (c.nodeType === 3) {
+          let t = c.nodeValue.replace(/\u00a0/g, ' ').replace(/[{}]|\*\*/g, '');
+          if (!t) continue;
+          if (bold && t.trim()) t = `**${t}**`;
+          if (color && t.trim()) t = `{${color}:${t}}`;
+          out += t;
+        } else if (c.nodeType === 1) {
+          if (c.tagName === 'BR') { out += '\n'; continue; }
+          const block = /^(DIV|P)$/.test(c.tagName);
+          if (block && out && !out.endsWith('\n')) out += '\n';
+          const col = c.style?.color || (c.tagName === 'FONT' ? c.getAttribute('color') : '');
+          const fw = c.style?.fontWeight;
+          walk(c, col ? (rtColorName(col) || (/^#/.test(col) ? (RT_COLORS.find((x) => x[1] === col.toLowerCase()) || [''])[0] : '')) : color,
+            bold || /^(B|STRONG)$/.test(c.tagName) || fw === 'bold' || +fw >= 600);
+          if (block && !out.endsWith('\n')) out += '\n';
+        }
+      }
+    };
+    walk(el, '', false);
+    return out.replace(/\*\*\*\*/g, '').trim();
+  }
   async function uploadPhoto(blob, name) {
     const fd = new FormData();
     fd.append('hash', auth.hash);
@@ -363,7 +400,7 @@
    * 화면 (UI)
    * ════════════════════════════════════════════════════════════ */
   const APP = C.appName || '일산교회 청년회';
-  const APP_VERSION = '12.20-h'; // 내 정보 맨 아래에 보임 (휴대폰이 새 버전을 받았는지 확인용)
+  const APP_VERSION = '12.20-i'; // 내 정보 맨 아래에 보임 (휴대폰이 새 버전을 받았는지 확인용)
   // 화면 밝기 (기본: 밝게)
   const darkMQ = window.matchMedia('(prefers-color-scheme: dark)');
   function applyTheme() {
@@ -1499,17 +1536,12 @@
         <section class="card wsec">
           <h2 class="wsec__title">말씀</h2>
           <label class="field"><span class="field__label">본문</span><input class="input" name="verse" value="${esc(draft.verse)}" placeholder="예: 요한복음 15:5"></label>
-          <label class="field"><span class="field__label">요약</span><textarea class="textarea" name="verseNote" rows="3" placeholder="말씀에서 받은 은혜를 간단히">${esc(draft.verseNote)}</textarea></label>
+          <label class="field"><span class="field__label">요약</span>${rtField('verseNote', draft.verseNote, '말씀에서 받은 은혜를 간단히', 3)}</label>
         </section>
 
         <section class="card wsec">
           <h2 class="wsec__title">나눔</h2>
-          <div class="rtbar" role="toolbar" aria-label="나눔 글꼴">
-            <button type="button" class="rtbtn rtbtn--b" data-rt="b" aria-label="굵게">B</button>
-            ${RT_COLORS.map(([n, c]) => `<button type="button" class="rtbtn rtbtn--c" data-rt="${n}" aria-label="${n} 글씨" style="--c:${c}"></button>`).join('')}
-            <span class="rtbar__hint">글자를 고른 뒤 누르세요</span>
-          </div>
-          <textarea class="textarea" name="share" rows="5" placeholder="함께 나눈 이야기" aria-label="나눔">${esc(draft.share)}</textarea>
+          ${rtField('share', draft.share, '함께 나눈 이야기', 5)}
         </section>
 
         <section class="card wsec">
@@ -1519,7 +1551,7 @@
 
         <section class="card wsec">
           <h2 class="wsec__title">기타 <small>선택</small></h2>
-          <textarea class="textarea" name="etc" rows="3" placeholder="광고, 모임 소식, 덧붙일 이야기" aria-label="기타">${esc(draft.etc ?? draft.bungae ?? '')}</textarea>
+          ${rtField('etc', draft.etc ?? draft.bungae ?? '', '광고, 모임 소식, 덧붙일 이야기', 3)}
         </section>
 
         <section class="card wsec">
@@ -1542,19 +1574,20 @@
     const $f = document.getElementById('f');
     const prayerDraft = { ...draft.prayers };
     const witnessDraft = new Set(draft.witness || []);
+    const rtv = (n) => { const el = $f.querySelector(`[data-rt-name="${n}"]`); return el ? fromRich(el) : ''; };
 
     function read() {
       const fd = new FormData($f);
       const people = fd.getAll('people');
       const extra = String(fd.get('extra') || '');
       const extras = extra.split(/[,，、]+/).map((s) => s.trim()).filter(Boolean);
-      document.querySelectorAll('#prayers input').forEach((i) => { prayerDraft[i.dataset.name] = i.value; });
+      document.querySelectorAll('#prayers [data-name]').forEach((i) => { prayerDraft[i.dataset.name] = fromRich(i); });
       return {
         dept,
         date: String(fd.get('date') || ''), writer: String(fd.get('writer') || '').trim(),
         people, extra, all: [...people, ...extras.filter((n) => !people.includes(n))],
-        verse: String(fd.get('verse') || '').trim(), verseNote: String(fd.get('verseNote') || '').trim(),
-        share: String(fd.get('share') || '').trim(), etc: String(fd.get('etc') || '').trim(),
+        verse: String(fd.get('verse') || '').trim(), verseNote: rtv('verseNote'),
+        share: rtv('share'), etc: rtv('etc'),
         prayers: prayerDraft,
         witness: [...people, ...extras].filter((n) => witnessDraft.has(n)),
       };
@@ -1570,16 +1603,12 @@
     }
     function drawPrayers(all) {
       const $p = document.getElementById('prayers');
-      const cur = [...$p.querySelectorAll('input')].map((i) => i.dataset.name).join('|');
+      const cur = [...$p.querySelectorAll('[data-name]')].map((i) => i.dataset.name).join('|');
       if (cur === all.join('|') && cur) return;
       $p.innerHTML = all.length
-        ? all.map((n) => `<label class="prayer-input">${avatar(n, '', 'sm')}<span class="prayer-input__name">${esc(n)}</span><input class="input" data-name="${esc(n)}" value="${esc(prayerDraft[n] || '')}" placeholder="기도제목"></label>`).join('')
+        ? all.map((n) => `<label class="prayer-input">${avatar(n, '', 'sm')}<span class="prayer-input__name">${esc(n)}</span><div class="input rt rt--line" contenteditable="true" role="textbox" aria-label="${esc(cleanName(n))} 기도제목" data-name="${esc(n)}" data-ph="기도제목">${richHtml(prayerDraft[n])}</div></label>`).join('')
         : `<p class="hint">참석자를 고르면 사람마다 칸이 생겨요</p>`;
     }
-    // 나눔 꾸밈: **굵게**, {빨강:글자} → 홈페이지에서 굵게·색 글씨
-    const rich = (l) => esc(l)
-      .replace(/\{(빨강|파랑|초록|주황|보라):([^{}]+?)\}/g, (_, n, t) => `<span style="color:${RT_COLORS.find((x) => x[0] === n)[1]}">${t}</span>`)
-      .replace(/\*\*(.+?)\*\*/g, '<b>$1</b>');
     // 게시판에서 쓰던 제목 모양: "[2026 순종부] 2026.10.24 토요교제" (부서 없으면 "2026.10.24 청년회 토요교제")
     const titleOf = (d) => {
       const dt = parseDate(d.date) || new Date();
@@ -1600,7 +1629,7 @@
       if (d.etc) out.push(['기타', '', d.etc]);
       return out;
     }
-    const toText = (d) => lines(d).map(([k, v, more]) => `■ ${k}${v ? ': ' + v : ''}${more ? '\n' + more : ''}`).join('\n');
+    const toText = (d) => lines(d).map(([k, v, more]) => `■ ${k}${v ? ': ' + v : ''}${more ? '\n' + plain(more) : ''}`).join('\n');
     // 참석자: 명단의 b/s로 형제·자매 줄을 나누고, 간증자는 밑줄
     function peopleHtml(d) {
       const w = new Set(d.witness || []);
@@ -1639,15 +1668,32 @@
     }
     $f.addEventListener('input', () => update());
     $f.addEventListener('change', () => update());
-    // 나눔 꾸밈 단추: 고른 글자를 **…** 또는 {색:…}로 감쌈
-    $f.querySelector('.rtbar')?.addEventListener('click', (e) => {
-      const b = e.target.closest('[data-rt]'); if (!b) return;
-      const ta = $f.querySelector('[name="share"]');
-      const [a, z] = [ta.selectionStart, ta.selectionEnd];
-      const sel = ta.value.slice(a, z) || '글자';
-      ta.setRangeText(b.dataset.rt === 'b' ? `**${sel}**` : `{${b.dataset.rt}:${sel}}`, a, z, 'select');
-      ta.focus(); update();
+    // 글꼴 단추: 내용 칸(요약·나눔·기도제목·기타)을 누르면 그 칸 위에 나타남
+    const $bar = document.createElement('div');
+    $bar.className = 'rtbar'; $bar.setAttribute('role', 'toolbar'); $bar.setAttribute('aria-label', '글꼴'); $bar.hidden = true;
+    $bar.innerHTML = `<button type="button" class="rtbtn rtbtn--b" data-rt="b" aria-label="굵게">B</button>${RT_COLORS.map(([n, c]) => `<button type="button" class="rtbtn rtbtn--c" data-rt="${n}" aria-label="${n} 글씨" style="--c:${c}"></button>`).join('')}<button type="button" class="rtbtn rtbtn--x" data-rt="x" aria-label="꾸밈 지우기">✕</button><span class="rtbar__hint">글자를 고른 뒤 누르세요</span>`;
+    $f.addEventListener('focusin', (e) => {
+      const el = e.target.closest('.rt'); if (!el) return;
+      const at = el.closest('.prayer-inputs') || el;
+      if ($bar.nextElementSibling !== at) at.before($bar);
+      $bar.hidden = false;
     });
+    $bar.addEventListener('mousedown', (e) => e.preventDefault()); // 고른 글자가 풀리지 않게
+    $bar.addEventListener('click', (e) => {
+      const b = e.target.closest('[data-rt]'); if (!b) return;
+      const k = b.dataset.rt;
+      document.execCommand('styleWithCSS', false, true);
+      if (k === 'b') document.execCommand('bold');
+      else if (k === 'x') document.execCommand('removeFormat');
+      else document.execCommand('foreColor', false, RT_COLORS.find((x) => x[0] === k)[1]);
+      update();
+    });
+    $f.addEventListener('paste', (e) => { // 붙여넣기는 글자만
+      if (!e.target.closest('.rt')) return;
+      e.preventDefault();
+      document.execCommand('insertText', false, (e.clipboardData || window.clipboardData).getData('text/plain'));
+    });
+    $f.addEventListener('keydown', (e) => { if (e.key === 'Enter' && e.target.closest('.rt--line')) e.preventDefault(); });
     document.getElementById('witness')?.addEventListener('click', (e) => { const b = e.target.closest('[data-w]'); if (!b) return; const n = b.dataset.w; if (witnessDraft.has(n)) witnessDraft.delete(n); else witnessDraft.add(n); update(); });
     $f.addEventListener('submit', (e) => e.preventDefault());
     document.getElementById('allBtn')?.addEventListener('click', () => {

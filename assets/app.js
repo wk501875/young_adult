@@ -362,7 +362,7 @@
    * 화면 (UI)
    * ════════════════════════════════════════════════════════════ */
   const APP = C.appName || '일산교회 청년회';
-  const APP_VERSION = '12.20-f'; // 내 정보 맨 아래에 보임 (휴대폰이 새 버전을 받았는지 확인용)
+  const APP_VERSION = '12.20-g'; // 내 정보 맨 아래에 보임 (휴대폰이 새 버전을 받았는지 확인용)
   // 화면 밝기 (기본: 밝게)
   const darkMQ = window.matchMedia('(prefers-color-scheme: dark)');
   function applyTheme() {
@@ -1492,6 +1492,7 @@
           ${roster.length ? `<div class="checks" id="checks">${checkBoxes(roster, draft.people)}</div>`
             : `<p class="hint">${depts.length ? '' : '부서 명단이 등록되면 여기서 이름을 눌러 고를 수 있어요. 지금은 아래에 이름을 적어 주세요.'}</p>`}
           <input class="input" name="extra" aria-label="그 밖의 참석자" autocomplete="off" value="${esc(draft.extra)}" placeholder="${roster.length ? '명단에 없는 사람 (쉼표로 구분)' : '참석자 이름 (쉼표로 구분, 예: 김가람, 이나래)'}">
+          <div class="field witness" id="witnessBox" hidden><span class="field__label">간증자 <small>누르면 게시판에서 이름에 밑줄이 생겨요</small></span><div class="chips" id="witness"></div></div>
         </section>
 
         <section class="card wsec">
@@ -1534,6 +1535,7 @@
 
     const $f = document.getElementById('f');
     const prayerDraft = { ...draft.prayers };
+    const witnessDraft = new Set(draft.witness || []);
 
     function read() {
       const fd = new FormData($f);
@@ -1548,7 +1550,17 @@
         verse: String(fd.get('verse') || '').trim(), verseNote: String(fd.get('verseNote') || '').trim(),
         share: String(fd.get('share') || '').trim(), etc: String(fd.get('etc') || '').trim(),
         prayers: prayerDraft,
+        witness: [...people, ...extras].filter((n) => witnessDraft.has(n)),
       };
+    }
+    // 간증자: 고른 참석자 중에서 눌러 표시 → 홈페이지 본문에서 밑줄
+    function drawWitness(all) {
+      const $w = document.getElementById('witness');
+      if (!$w) return;
+      document.getElementById('witnessBox').hidden = !all.length;
+      const cur = [...$w.querySelectorAll('[data-w]')].map((b) => b.dataset.w).join('|');
+      if (cur === all.join('|') && cur) { $w.querySelectorAll('[data-w]').forEach((b) => b.setAttribute('aria-pressed', String(witnessDraft.has(b.dataset.w)))); return; }
+      $w.innerHTML = all.map((n) => `<button type="button" class="chip" data-w="${esc(n)}" aria-pressed="${witnessDraft.has(n)}">${esc(cleanName(n))}</button>`).join('');
     }
     function drawPrayers(all) {
       const $p = document.getElementById('prayers');
@@ -1573,19 +1585,30 @@
       out.push([`참석자 (${d.all.length}명)`, d.all.join(', ')]);
       if (d.verse || d.verseNote) out.push(['말씀', d.verse, d.verseNote]);
       if (d.share) out.push(['나눔', '', d.share]);
-      const pr = d.all.filter((n) => (d.prayers[n] || '').trim()).map((n) => `- ${n}: ${d.prayers[n].trim()}`);
+      const pr = d.all.filter((n) => (d.prayers[n] || '').trim()).map((n) => `- ${cleanName(n)}: ${d.prayers[n].trim()}`);
       if (pr.length) out.push(['기도제목', '', pr.join('\n')]);
       if (d.etc) out.push(['기타', '', d.etc]);
       return out;
     }
     const toText = (d) => lines(d).map(([k, v, more]) => `■ ${k}${v ? ': ' + v : ''}${more ? '\n' + more : ''}`).join('\n');
-    const toHtml = (d) => lines(d).map(([k, v, more]) =>
-      `<p><b>■ ${esc(k)}</b>${v ? ': ' + esc(v) : ''}</p>${more ? more.split('\n').map((l) => `<p>${esc(l)}</p>`).join('') : ''}<p><br></p>`).join('');
+    // 참석자: 명단의 b/s로 형제·자매 줄을 나누고, 간증자는 밑줄
+    function peopleHtml(d) {
+      const w = new Set(d.witness || []);
+      const nm = (n) => (w.has(n) ? `<u>${esc(cleanName(n))}</u>` : esc(cleanName(n)));
+      const b = d.all.filter((n) => /[bB]$/.test(n.trim())), s = d.all.filter((n) => /[sS]$/.test(n.trim()));
+      const o = d.all.filter((n) => !/[bBsS]$/.test(n.trim()));
+      return [b.length && `<p>형제 - ${b.map(nm).join(', ')}</p>`, s.length && `<p>자매 - ${s.map(nm).join(', ')}</p>`, o.length && `<p>${o.map(nm).join(', ')}</p>`].filter(Boolean).join('');
+    }
+    // 홈페이지 본문: 소제목은 굵게, 빈 줄 없이 (홈페이지 글쓰기 길로 올려서 꾸밈이 살아남음)
+    const toHtml = (d) => lines(d).map(([k, v, more]) => (k.startsWith('참석자')
+      ? `<p><b>■ ${esc(k)}</b></p>${peopleHtml(d)}`
+      : `<p><b>■ ${esc(k)}</b>${v ? ': ' + esc(v) : ''}</p>${more ? more.split('\n').map((l) => `<p>${esc(l) || '<br>'}</p>`).join('') : ''}`)).join('');
 
     let savedTimer;
     function update(save = true) {
       const d = read();
       drawPrayers(d.all);
+      drawWitness(d.all);
       document.getElementById('pc').textContent = d.all.length ? `${d.all.length}명` : '';
       document.getElementById('preview').innerHTML = `<p><b>${esc(titleOf(d))}</b></p><p><br></p>` + toHtml(d);
       const done = {
@@ -1606,6 +1629,7 @@
     }
     $f.addEventListener('input', () => update());
     $f.addEventListener('change', () => update());
+    document.getElementById('witness')?.addEventListener('click', (e) => { const b = e.target.closest('[data-w]'); if (!b) return; const n = b.dataset.w; if (witnessDraft.has(n)) witnessDraft.delete(n); else witnessDraft.add(n); update(); });
     $f.addEventListener('submit', (e) => e.preventDefault());
     document.getElementById('allBtn')?.addEventListener('click', () => {
       const boxes = [...document.querySelectorAll('#checks input')];
@@ -1735,9 +1759,10 @@
         fileName.push(String(f.fileName || ph.name));
       }
       setProg('upProg', photos.length, total, '글 올리는 중');
-      const r = await callApi('board_write', {
-        // view=0(회원 공개)·front_on=1(깨사모 첫 화면 '최근게시판'에 보이기): 홈페이지에서 쓴 글과 같게
-        boardId: String(C.board.boardId), chId: String(C.board.chId || 86), view: '0', front_on: '1', subject: title, content: toText(d),
+      // 홈페이지 글쓰기 길(web_write)로 올림: 깨사모 API 글쓰기는 굵게·밑줄을 글자로 바꿔 버려서
+      const r = await callApi('web_write', {
+        boardId: String(C.board.boardId), chId: String(C.board.chId || 86), subject: title, content: toHtml(d),
+        userid: String(auth.me?.userid || ''), username: String(auth.me?.name || ''),
         ...(fileId.length ? { fileId, fileName } : {}),
       });
       if (r.status !== 'ok') return fail(`올리지 못했어요: ${errText(r)}`);

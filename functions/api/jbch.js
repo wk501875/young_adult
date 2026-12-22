@@ -1074,7 +1074,7 @@ async function webWrite(env, p) {
   ids.forEach((id, i) => { files.append('fileId[]', id); files.append('fileName[]', names[i] || ''); files.append('col_size[]', '2'); });
   // 글 고치기: 홈페이지 '수정'과 같이 uid(글 번호)와 남길 사진(e:파일번호)을 함께 보냄
   const editUid = /^\d+$/.test(String(p.uid || '')) ? String(p.uid) : '';
-  let keep = [];
+  let keep = [], drop = [];
   if (editUid) {
     // 본인 글인지 앱 서버에서 먼저 확인 (교회 서버도 확인하지만 한 번 더)
     const [who, post] = await Promise.all([
@@ -1087,6 +1087,7 @@ async function webWrite(env, p) {
     const have = (Array.isArray(row.files) ? row.files : []).map((x) => String(x?.[0] ?? x?.uid ?? '')).filter((x) => /^\d+$/.test(x));
     const want = Array.isArray(p.keepFiles) ? p.keepFiles.map(String) : have; // 안 보내면 사진은 모두 그대로
     keep = have.filter((x) => want.includes(x));
+    drop = have.filter((x) => !want.includes(x));
   }
   const f = new URLSearchParams({
     mode: 'edit', ...(editUid ? { edt_boardId: boardId } : {}), username: String(p.username || ''), notice: '0', edt_head_uid: '', subject, pw: '', views: '0',
@@ -1108,7 +1109,17 @@ async function webWrite(env, p) {
   }
   const r = text.split('@@');
   if (r[1] === 'insert') { const uid = (String(r[3] || '').match(/uid=(\d+)/) || [])[1] || ''; return { status: 'ok', result: { uid, url: r[3] } }; }
-  if (r[1] === 'update') return { status: 'ok', result: { uid: editUid, updated: true } };
+  if (r[1] === 'update') {
+    // 뺀 사진: 홈페이지 '파일 삭제'와 같이 하나씩 지움 (이 글에 붙은 사진 번호만)
+    let failed = 0;
+    for (const fid of drop) {
+      try {
+        const d = await fetch(WEB_BOARD, { method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded; charset=UTF-8', 'User-Agent': UA, 'X-Requested-With': 'XMLHttpRequest', Cookie: `hash=${encodeURIComponent(p.hash)}`, Referer: 'https://church.jbch.org/age/board/modify.php' }, body: `mode=delFile&fid=${fid}` });
+        if (String((await d.text()).split('@@')[1]) !== 'ok') failed++;
+      } catch { failed++; }
+    }
+    return { status: 'ok', result: { uid: editUid, updated: true, photoFail: failed } };
+  }
   if (r[1] === 'double') return { status: 'error', result: '같은 글이 이미 올라가 있어요' };
   return { status: 'error', result: '홈페이지에 올리지 못했어요', raw: text.slice(0, 300) };
 }

@@ -1550,3 +1550,17 @@ div.bchapter__title { cursor: default; }
 .rtbtn--more { position: relative; display: inline-grid; place-items: center; overflow: hidden; background: conic-gradient(#d93025, #f9ab00, #7cb342, #12b5cb, #1a73e8, #8e24aa, #d81b60, #d93025); }
 .rtbtn--more input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; border: 0; padding: 0; }
 .rtbar__hint { flex-basis: 100%; margin: 2px 0 0; }
+/* 글 보기: 내 글 고치기·지우기 */
+.detail__edit { margin-left: auto; }
+.detail__edit + .detail__del { margin-left: 6px; }
+/* 글 고치기 */
+.edit-body { min-height: 16em; }
+.edit-photos { display: grid; grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); gap: 8px; }
+.edit-photo { position: relative; border-radius: 12px; overflow: hidden; aspect-ratio: 1; background: var(--surface-2); }
+.edit-photo img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.edit-photo button { position: absolute; top: 6px; right: 6px; width: 28px; height: 28px; border-radius: 999px; border: 0; background: rgba(0,0,0,.55); color: #fff; display: grid; place-items: center; cursor: pointer; }
+.edit-photo.is-off img { opacity: .3; }
+.edit-photo.is-off button { background: var(--brand); }
+.form__actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 16px; }
+#editForm .field { display: block; }
+#editForm .wsec { display: grid; gap: 14px; }

@@ -1562,4 +1562,5 @@ div.bchapter__title { cursor: default; }
 .edit-photo.is-off img { opacity: .3; }
 .edit-photo.is-off button { background: var(--brand); }
 .form__actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 16px; }
-#editForm .field { display: block; margin-bottom: 14px; }
+#editForm .field { display: block; }
+#editForm .wsec { display: grid; gap: 14px; }

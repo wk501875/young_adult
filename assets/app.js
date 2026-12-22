@@ -520,7 +520,7 @@
    * 화면 (UI)
    * ════════════════════════════════════════════════════════════ */
   const APP = C.appName || '일산교회 청년회';
-  const APP_VERSION = '12.22-e'; // 내 정보 맨 아래에 보임 (휴대폰이 새 버전을 받았는지 확인용)
+  const APP_VERSION = '12.22-f'; // 내 정보 맨 아래에 보임 (휴대폰이 새 버전을 받았는지 확인용)
   // 화면 밝기 (기본: 밝게)
   const darkMQ = window.matchMedia('(prefers-color-scheme: dark)');
   function applyTheme() {
@@ -1955,10 +1955,11 @@
     $app.innerHTML = `
       ${back}
       ${pageHead('교제록 고치기', '고친 내용은 깨사모 게시판에도 그대로 바뀌어요')}
-      <form class="card form" id="editForm" autocomplete="off">
+      <form class="write" id="editForm" autocomplete="off"><section class="card wsec">
         <div class="field"><span class="field__label">제목</span><input class="input" id="edTitle" maxlength="200" value="${esc(p.title)}"></div>
         <div class="field"><span class="field__label">내용</span><div class="textarea rt edit-body" id="edBody" contenteditable="true" role="textbox" aria-multiline="true" aria-label="내용">${bodyHtml}</div></div>
         ${p.fileList.length ? `<div class="field"><span class="field__label">사진 <small class="muted">✕ 를 누르면 빼요</small></span><div class="edit-photos">${p.fileList.map((f) => `<div class="edit-photo" data-fid="${esc(f.id)}">${imgTag(f.url)}<button type="button" aria-label="이 사진 빼기">${icon('x')}</button></div>`).join('')}</div></div>` : ''}
+        </section>
         <div class="form__actions">
           <a class="btn" href="#/post/${encodeURIComponent(id)}">그만두기</a>
           <button type="submit" class="btn btn--primary" id="edSave">${icon('check')}고친 글 올리기</button>

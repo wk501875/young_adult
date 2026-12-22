@@ -403,7 +403,7 @@
    * 화면 (UI)
    * ════════════════════════════════════════════════════════════ */
   const APP = C.appName || '일산교회 청년회';
-  const APP_VERSION = '12.20-m'; // 내 정보 맨 아래에 보임 (휴대폰이 새 버전을 받았는지 확인용)
+  const APP_VERSION = '12.22-a'; // 내 정보 맨 아래에 보임 (휴대폰이 새 버전을 받았는지 확인용)
   // 화면 밝기 (기본: 밝게)
   const darkMQ = window.matchMedia('(prefers-color-scheme: dark)');
   function applyTheme() {
@@ -1710,7 +1710,13 @@
     $f.addEventListener('paste', (e) => { // 붙여넣기는 글자만
       if (!e.target.closest('.rt')) return;
       e.preventDefault();
-      document.execCommand('insertText', false, (e.clipboardData || window.clipboardData).getData('text/plain'));
+      let t = (e.clipboardData || window.clipboardData).getData('text/plain');
+      // 홈페이지 글의 꾸밈 코드(<p>, <span style=…>)가 글자로 복사된 경우: 코드는 빼고 글만 (줄은 살림)
+      if (/<\/?(p|span|br|strong|b|div|u|hr)\b[^>]*>/i.test(t)) {
+        const box = new DOMParser().parseFromString(t.replace(/\r?\n/g, '').replace(/<br\s*\/?>/gi, '\n').replace(/<\/(p|div)>/gi, '\n').replace(/<hr[^>]*>/gi, '\n'), 'text/html').body; // DOMParser: 스크립트·그림이 실행되지 않음
+        t = box.textContent.replace(/\u00a0/g, ' ').replace(/\n{3,}/g, '\n\n').trim();
+      }
+      document.execCommand('insertText', false, t);
     });
     $f.addEventListener('keydown', (e) => { if (e.key === 'Enter' && e.target.closest('.rt--line')) e.preventDefault(); });
     document.getElementById('witness')?.addEventListener('click', (e) => { const b = e.target.closest('[data-w]'); if (!b) return; const n = b.dataset.w; if (witnessDraft.has(n)) witnessDraft.delete(n); else witnessDraft.add(n); update(); });

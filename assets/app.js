@@ -110,6 +110,55 @@
     walk(el, '', false);
     return out.replace(/\*\*\*\*/g, '').trim();
   }
+  // 글꼴 단추(굵게·색): 꾸미는 칸(.rt)을 누르면 그 칸 위에 나타남 — 글쓰기·글 고치기 함께 씀
+  function richToolbar($f, update) {
+    const $bar = document.createElement('div');
+    $bar.className = 'rtbar'; $bar.setAttribute('role', 'toolbar'); $bar.setAttribute('aria-label', '글꼴'); $bar.hidden = true;
+    $bar.innerHTML = `<button type="button" class="rtbtn rtbtn--b" data-rt="b" aria-label="굵게">B</button>${RT_COLORS.map(([n, c]) => `<button type="button" class="rtbtn rtbtn--c" data-rt="${n}" aria-label="${n} 글씨" style="--c:${c}"></button>`).join('')}<label class="rtbtn rtbtn--more" aria-label="다른 색 고르기"><input type="color" id="rtPick" value="#d93025"></label><button type="button" class="rtbtn rtbtn--x" data-rt="x" aria-label="꾸밈 지우기">✕</button><span class="rtbar__hint">글자를 고른 뒤 누르세요</span>`;
+    // 무지개 단추(다른 색)는 색 고르는 창이 떠서 고른 글자가 풀리므로, 마지막으로 고른 범위를 기억해 둠
+    let rtRange = null;
+    document.addEventListener('selectionchange', () => {
+      if (!$f.isConnected) return;
+      const s = getSelection(); if (!s.rangeCount) return;
+      const r = s.getRangeAt(0); if (r.commonAncestorContainer.parentElement?.closest?.('.rt') || r.commonAncestorContainer.closest?.('.rt')) rtRange = r.cloneRange();
+    });
+    $bar.querySelector('#rtPick').addEventListener('input', (e) => {
+      if (!rtRange) return;
+      const s = getSelection(); s.removeAllRanges(); s.addRange(rtRange);
+      document.execCommand('styleWithCSS', false, true);
+      document.execCommand('foreColor', false, e.target.value);
+      rtRange = s.rangeCount ? s.getRangeAt(0).cloneRange() : rtRange;
+      update();
+    });
+    $f.addEventListener('focusin', (e) => {
+      const el = e.target.closest('.rt'); if (!el) return;
+      const at = el.closest('.prayer-inputs') || el.closest('.field') || el;
+      if ($bar.nextElementSibling !== at) at.before($bar);
+      $bar.hidden = false;
+    });
+    $bar.addEventListener('mousedown', (e) => { if (!e.target.closest('.rtbtn--more')) e.preventDefault(); }); // 고른 글자가 풀리지 않게
+    $bar.addEventListener('click', (e) => {
+      const b = e.target.closest('[data-rt]'); if (!b) return;
+      const k = b.dataset.rt;
+      document.execCommand('styleWithCSS', false, true);
+      if (k === 'b') document.execCommand('bold');
+      else if (k === 'x') document.execCommand('removeFormat');
+      else document.execCommand('foreColor', false, RT_COLORS.find((x) => x[0] === k)[1]);
+      update();
+    });
+    $f.addEventListener('paste', (e) => { // 붙여넣기는 글자만
+      if (!e.target.closest('.rt')) return;
+      e.preventDefault();
+      let t = (e.clipboardData || window.clipboardData).getData('text/plain');
+      // 홈페이지 글의 꾸밈 코드(<p>, <span style=…>)가 글자로 복사된 경우: 코드는 빼고 글만 (줄은 살림)
+      if (/<\/?(p|span|br|strong|b|div|u|hr)\b[^>]*>/i.test(t)) {
+        const box = new DOMParser().parseFromString(t.replace(/\r?\n/g, '').replace(/<br\s*\/?>/gi, '\n').replace(/<\/(p|div)>/gi, '\n').replace(/<hr[^>]*>/gi, '\n'), 'text/html').body; // DOMParser: 스크립트·그림이 실행되지 않음
+        t = box.textContent.replace(/\u00a0/g, ' ').replace(/\n{3,}/g, '\n\n').trim();
+      }
+      document.execCommand('insertText', false, t);
+    });
+    $f.addEventListener('keydown', (e) => { if (e.key === 'Enter' && e.target.closest('.rt--line')) e.preventDefault(); });
+  }
   async function uploadPhoto(blob, name) {
     const fd = new FormData();
     fd.append('hash', auth.hash);
@@ -342,6 +391,8 @@
       etc: (sec.etc || []).join('\n'),
       prayers: prayersFrom(sec.prayer || []),
       photos: [...new Set(photos)],
+      // 글 고치기에서 남길 사진을 고르려고 파일 번호도 둠
+      fileList: files.filter((f) => f && IMG_EXT.test(f.extention || f.ext || String(f.filepath || '').split('.').pop()) && /^https:\/\//.test(String(f.filepath || ''))).map((f) => ({ id: String(f[0] ?? f.uid ?? ''), url: String(f.filepath) })).filter((f) => /^\d+$/.test(f.id)),
       comments: Number(o.total_comment) || 0,
       likes: Number(o.total_good) || 0,
       hits: Number(o.hit) || 0,
@@ -469,7 +520,7 @@
    * 화면 (UI)
    * ════════════════════════════════════════════════════════════ */
   const APP = C.appName || '일산교회 청년회';
-  const APP_VERSION = '12.22-c'; // 내 정보 맨 아래에 보임 (휴대폰이 새 버전을 받았는지 확인용)
+  const APP_VERSION = '12.22-d'; // 내 정보 맨 아래에 보임 (휴대폰이 새 버전을 받았는지 확인용)
   // 화면 밝기 (기본: 밝게)
   const darkMQ = window.matchMedia('(prefers-color-scheme: dark)');
   function applyTheme() {
@@ -1130,7 +1181,7 @@
         <div class="detail__by">
           ${avatar(p.author, '', 'md', p.uid)}
           <div><b>${esc(p.author || '작성자')}</b><span>${fullDate(p.date)}${p.hits ? ` · 조회 ${p.hits}` : ''}</span></div>
-          ${mine ? `<button type="button" class="btn btn--sm detail__del" id="postDel">${icon('trash')}지우기</button>` : ''}
+          ${mine ? `<a class="btn btn--sm detail__edit" href="#/edit/${encodeURIComponent(p.id)}">${icon('pen')}고치기</a><button type="button" class="btn btn--sm detail__del" id="postDel">${icon('trash')}지우기</button>` : ''}
         </div>
         ${body}
         ${photos}
@@ -1741,53 +1792,7 @@
     }
     $f.addEventListener('input', () => update());
     $f.addEventListener('change', () => update());
-    // 글꼴 단추: 내용 칸(요약·나눔·기도제목·기타)을 누르면 그 칸 위에 나타남
-    const $bar = document.createElement('div');
-    $bar.className = 'rtbar'; $bar.setAttribute('role', 'toolbar'); $bar.setAttribute('aria-label', '글꼴'); $bar.hidden = true;
-    $bar.innerHTML = `<button type="button" class="rtbtn rtbtn--b" data-rt="b" aria-label="굵게">B</button>${RT_COLORS.map(([n, c]) => `<button type="button" class="rtbtn rtbtn--c" data-rt="${n}" aria-label="${n} 글씨" style="--c:${c}"></button>`).join('')}<label class="rtbtn rtbtn--more" aria-label="다른 색 고르기"><input type="color" id="rtPick" value="#d93025"></label><button type="button" class="rtbtn rtbtn--x" data-rt="x" aria-label="꾸밈 지우기">✕</button><span class="rtbar__hint">글자를 고른 뒤 누르세요</span>`;
-    // 무지개 단추(다른 색)는 색 고르는 창이 떠서 고른 글자가 풀리므로, 마지막으로 고른 범위를 기억해 둠
-    let rtRange = null;
-    document.addEventListener('selectionchange', () => {
-      if (!$f.isConnected) return;
-      const s = getSelection(); if (!s.rangeCount) return;
-      const r = s.getRangeAt(0); if (r.commonAncestorContainer.parentElement?.closest?.('.rt') || r.commonAncestorContainer.closest?.('.rt')) rtRange = r.cloneRange();
-    });
-    $bar.querySelector('#rtPick').addEventListener('input', (e) => {
-      if (!rtRange) return;
-      const s = getSelection(); s.removeAllRanges(); s.addRange(rtRange);
-      document.execCommand('styleWithCSS', false, true);
-      document.execCommand('foreColor', false, e.target.value);
-      rtRange = s.rangeCount ? s.getRangeAt(0).cloneRange() : rtRange;
-      update();
-    });
-    $f.addEventListener('focusin', (e) => {
-      const el = e.target.closest('.rt'); if (!el) return;
-      const at = el.closest('.prayer-inputs') || el.closest('.field') || el;
-      if ($bar.nextElementSibling !== at) at.before($bar);
-      $bar.hidden = false;
-    });
-    $bar.addEventListener('mousedown', (e) => { if (!e.target.closest('.rtbtn--more')) e.preventDefault(); }); // 고른 글자가 풀리지 않게
-    $bar.addEventListener('click', (e) => {
-      const b = e.target.closest('[data-rt]'); if (!b) return;
-      const k = b.dataset.rt;
-      document.execCommand('styleWithCSS', false, true);
-      if (k === 'b') document.execCommand('bold');
-      else if (k === 'x') document.execCommand('removeFormat');
-      else document.execCommand('foreColor', false, RT_COLORS.find((x) => x[0] === k)[1]);
-      update();
-    });
-    $f.addEventListener('paste', (e) => { // 붙여넣기는 글자만
-      if (!e.target.closest('.rt')) return;
-      e.preventDefault();
-      let t = (e.clipboardData || window.clipboardData).getData('text/plain');
-      // 홈페이지 글의 꾸밈 코드(<p>, <span style=…>)가 글자로 복사된 경우: 코드는 빼고 글만 (줄은 살림)
-      if (/<\/?(p|span|br|strong|b|div|u|hr)\b[^>]*>/i.test(t)) {
-        const box = new DOMParser().parseFromString(t.replace(/\r?\n/g, '').replace(/<br\s*\/?>/gi, '\n').replace(/<\/(p|div)>/gi, '\n').replace(/<hr[^>]*>/gi, '\n'), 'text/html').body; // DOMParser: 스크립트·그림이 실행되지 않음
-        t = box.textContent.replace(/\u00a0/g, ' ').replace(/\n{3,}/g, '\n\n').trim();
-      }
-      document.execCommand('insertText', false, t);
-    });
-    $f.addEventListener('keydown', (e) => { if (e.key === 'Enter' && e.target.closest('.rt--line')) e.preventDefault(); });
+    richToolbar($f, update);
     document.getElementById('witness')?.addEventListener('click', (e) => { const b = e.target.closest('[data-w]'); if (!b) return; const n = b.dataset.w; if (witnessDraft.has(n)) witnessDraft.delete(n); else witnessDraft.add(n); update(); });
     $f.addEventListener('submit', (e) => e.preventDefault());
     document.getElementById('allBtn')?.addEventListener('click', () => {
@@ -1930,6 +1935,64 @@
       photos.splice(0).forEach((p) => URL.revokeObjectURL(p.url));
       state.posts = null; state.loading = null;
       setTimeout(() => { pr.close(); toast('게시판에 올렸어요'); location.hash = r.result?.uid ? `#/post/${r.result.uid}` : '#/'; }, 400);
+    };
+  }
+
+  /* ─── 화면: 내 글 고치기 (홈페이지 '수정'과 같은 길로 보냄) ─── */
+  async function viewEdit(id) {
+    const here = () => location.hash.replace(/^#\/?/, '') === `edit/${encodeURIComponent(id)}` || location.hash.replace(/^#\/?/, '') === `edit/${id}`;
+    const back = `<a class="back" href="#/post/${encodeURIComponent(id)}">${icon('left')}글로 돌아가기</a>`;
+    $app.innerHTML = `${back}${skeletonCards(1)}`;
+    const p = await loadDetail(id);
+    if (!here()) return;
+    if (!p) { $app.innerHTML = back + emptyState({ ic: 'alert', title: '글을 찾을 수 없어요', desc: '지워졌거나 볼 수 없는 글이에요' }); return; }
+    const mine = !!(p.owner && auth.me?.userid && p.owner.toLowerCase() === String(auth.me.userid).toLowerCase());
+    if (!mine) { $app.innerHTML = back + emptyState({ ic: 'lock', title: '내가 올린 글만 고칠 수 있어요', desc: '이 글은 다른 사람이 올린 글이에요' }); return; }
+    // 본문: 굵게·밑줄·색과 빈 줄을 살려 한 칸에 (홈페이지 글 그대로)
+    const lines = htmlToRich(p.body).replace(/^\n+|\n+$/g, '').split('\n');
+    const bodyHtml = lines.map((l) => `<div>${richLine(l) || '<br>'}</div>`).join('');
+    const keep = new Set(p.fileList.map((f) => f.id));
+    $app.innerHTML = `
+      ${back}
+      ${pageHead('교제록 고치기', '고친 내용은 깨사모 게시판에도 그대로 바뀌어요')}
+      <form class="card form" id="editForm" autocomplete="off">
+        <div class="field"><span class="field__label">제목</span><input class="input" id="edTitle" maxlength="200" value="${esc(p.title)}"></div>
+        <div class="field"><span class="field__label">내용</span><div class="textarea rt edit-body" id="edBody" contenteditable="true" role="textbox" aria-multiline="true" aria-label="내용">${bodyHtml}</div></div>
+        ${p.fileList.length ? `<div class="field"><span class="field__label">사진 <small class="muted">✕ 를 누르면 빼요</small></span><div class="edit-photos">${p.fileList.map((f) => `<div class="edit-photo" data-fid="${esc(f.id)}">${imgTag(f.url)}<button type="button" aria-label="이 사진 빼기">${icon('x')}</button></div>`).join('')}</div></div>` : ''}
+        <div class="form__actions">
+          <a class="btn" href="#/post/${encodeURIComponent(id)}">그만두기</a>
+          <button type="submit" class="btn btn--primary" id="edSave">${icon('check')}고친 글 올리기</button>
+        </div>
+      </form>`;
+    const $f = document.getElementById('editForm');
+    richToolbar($f, () => {});
+    $f.querySelectorAll('.edit-photo button').forEach((b) => {
+      b.onclick = () => {
+        const box = b.closest('.edit-photo'), fid = box.dataset.fid;
+        if (keep.has(fid)) keep.delete(fid); else keep.add(fid);
+        box.classList.toggle('is-off', !keep.has(fid));
+        b.setAttribute('aria-label', keep.has(fid) ? '이 사진 빼기' : '이 사진 다시 넣기');
+        b.innerHTML = icon(keep.has(fid) ? 'x' : 'plus');
+      };
+    });
+    $f.onsubmit = async (e) => {
+      e.preventDefault();
+      const title = document.getElementById('edTitle').value.trim();
+      if (title.length < 3) return toast('제목을 적어 주세요', { tone: 'error' });
+      // 꾸민 칸 → 줄마다 <p> (꾸밈은 굵게·밑줄·색만 남김)
+      const rich = htmlToRich(document.getElementById('edBody').innerHTML).replace(/^\n+|\n+$/g, '');
+      if (!richPlain(rich).trim()) return toast('내용을 적어 주세요', { tone: 'error' });
+      const content = rich.split('\n').map((l) => `<p>${richLine(l) || '<br>'}</p>`).join('');
+      const $s = document.getElementById('edSave');
+      $s.disabled = true; $s.innerHTML = `${spinner}올리는 중`;
+      const r = await callApi('web_write', {
+        uid: p.id, boardId: String(C.board.boardId), chId: String(C.board.chId || 86), subject: title, content,
+        userid: String(auth.me?.userid || ''), username: String(auth.me?.name || ''), keepFiles: [...keep],
+      });
+      if (r.status !== 'ok') { $s.disabled = false; $s.innerHTML = `${icon('check')}고친 글 올리기`; return toast(`고치지 못했어요: ${errText(r)}`, { tone: 'error' }); }
+      state.posts = null; state.loading = null;
+      toast('글을 고쳤어요');
+      location.hash = `#/post/${encodeURIComponent(p.id)}`;
     };
   }
 
@@ -4591,6 +4654,7 @@
     if (name === 'prayers') return viewPrayers();
     if (name === 'attendance') return isAdmin() ? viewAttendance() : viewAdminOnly();
     if (name === 'write') return viewWrite();
+    if (name === 'edit') return viewEdit(decodeURIComponent(rest.join('/')));
     if (name === 'settings') return viewSettings();
     if (name === 'calendar') return viewCalendar();
     if (name === 'meetup') return rest.length ? viewMeetup(decodeURIComponent(rest.join('/'))) : viewMeetups();

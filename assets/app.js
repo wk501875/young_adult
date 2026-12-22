@@ -520,7 +520,7 @@
    * 화면 (UI)
    * ════════════════════════════════════════════════════════════ */
   const APP = C.appName || '일산교회 청년회';
-  const APP_VERSION = '12.22-d'; // 내 정보 맨 아래에 보임 (휴대폰이 새 버전을 받았는지 확인용)
+  const APP_VERSION = '12.22-e'; // 내 정보 맨 아래에 보임 (휴대폰이 새 버전을 받았는지 확인용)
   // 화면 밝기 (기본: 밝게)
   const darkMQ = window.matchMedia('(prefers-color-scheme: dark)');
   function applyTheme() {
@@ -1991,7 +1991,7 @@
       });
       if (r.status !== 'ok') { $s.disabled = false; $s.innerHTML = `${icon('check')}고친 글 올리기`; return toast(`고치지 못했어요: ${errText(r)}`, { tone: 'error' }); }
       state.posts = null; state.loading = null;
-      toast('글을 고쳤어요');
+      toast(r.result?.photoFail ? '글은 고쳤지만 사진 몇 장은 빼지 못했어요' : '글을 고쳤어요');
       location.hash = `#/post/${encodeURIComponent(p.id)}`;
     };
   }

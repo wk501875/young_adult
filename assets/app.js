@@ -215,6 +215,71 @@
     const doc = new DOMParser().parseFromString(prepared, 'text/html');
     return (doc.body.textContent || '').replace(/[​-‍﻿]/g, '').replace(/ /g, ' ').replace(/[ \t]+\n/g, '\n').replace(/\n{3,}/g, '\n\n').trim();
   }
+  // 글 보기용: 굵게·밑줄·글씨 색과 빈 줄을 살린 글 (꾸밈은 줄마다 표시 글자로 감싸 둠)
+  const RB0 = '\uE000', RB1 = '\uE001', RC0 = '\uE002', RC1 = '\uE003', RC2 = '\uE004', RU0 = '\uE005', RU1 = '\uE006';
+  const RICH_MARK = /\uE002[^\uE003]*\uE003|[\uE000-\uE006]/g;
+  const safeColor = (c) => {
+    const s = String(c || '').trim().toLowerCase();
+    return /^#[0-9a-f]{3,8}$/.test(s) || /^rgba?\(\s*\d{1,3}\s*,\s*\d{1,3}\s*,\s*\d{1,3}\s*(,\s*[\d.]+\s*)?\)$/.test(s) ? s : '';
+  };
+  function htmlToRich(html) {
+    const doc = new DOMParser().parseFromString(String(html || ''), 'text/html');
+    let out = '';
+    const walk = (n, color, bold, und) => {
+      for (const c of n.childNodes) {
+        if (c.nodeType === 3) {
+          let t = c.nodeValue.replace(/[\u200b-\u200d\ufeff]/g, '').replace(/\u00a0/g, ' ').replace(/\s*\n\s*/g, ' ');
+          if (!t) continue;
+          if (t.trim()) {
+            if (und) t = RU0 + t + RU1;
+            if (bold) t = RB0 + t + RB1;
+            if (color) t = RC0 + color + RC1 + t + RC2;
+          }
+          out += t;
+        } else if (c.nodeType === 1) {
+          const tag = c.tagName;
+          if (tag === 'BR') { out += '\n'; continue; }
+          if (/^(SCRIPT|STYLE)$/.test(tag)) continue;
+          const block = /^(P|DIV|LI|H[1-6]|TR|BLOCKQUOTE)$/.test(tag);
+          if (block && out && !out.endsWith('\n')) out += '\n';
+          const col = safeColor(c.style?.color || (tag === 'FONT' ? c.getAttribute('color') : ''));
+          const fw = c.style?.fontWeight;
+          walk(c, col || color, bold || /^(B|STRONG|H[1-6])$/.test(tag) || fw === 'bold' || +fw >= 600, und || tag === 'U');
+          if (block && !out.endsWith('\n')) out += '\n';
+        }
+      }
+    };
+    walk(doc.body, '', false, false);
+    return out;
+  }
+  const richPlain = (l) => String(l || '').replace(RICH_MARK, '');
+  // 표시 글자 → 화면 HTML (글자는 esc 하고 꾸밈만 되살림)
+  const richLine = (l) => esc(l)
+    .replace(/\uE002([^\uE003]*)\uE003/g, (_, c) => `<span style="color:${safeColor(c)}">`)
+    .replace(/\uE004/g, '</span>').replace(/\uE000/g, '<b>').replace(/\uE001/g, '</b>')
+    .replace(/\uE005/g, '<u>').replace(/\uE006/g, '</u>');
+  // parseSections 와 같은 규칙으로 칸을 나누되, 칸 안의 빈 줄과 꾸밈은 그대로 둠
+  function richSections(rich) {
+    const out = {};
+    let cur = null;
+    for (const line of rich.split('\n')) {
+      const plain = richPlain(line);
+      const m = plain.match(/^\s*[■▶●◆]\s*([^:：(（]+)(?:[(（][^)）]*[)）])?\s*[:：]?\s*(.*)$/) ||
+        plain.match(/^\s*\[\s*([^\]]{1,20}?)\s*\]\s*(.*)$/);
+      if (m) {
+        const hit = SECTION_KEYS.find(([w]) => m[1].includes(w));
+        cur = hit ? hit[1] : m[1].trim();
+        out[cur] = m[2] ? [esc(m[2].trim())] : [];
+      } else if (cur) {
+        out[cur].push(plain.trim() ? richLine(line.trim()) : '');
+      }
+    }
+    for (const k of Object.keys(out)) { // 칸 앞뒤 빈 줄 없애고, 빈 줄은 한 줄까지만
+      const a = out[k].join('\n').replace(/^\n+|\n+$/g, '').replace(/\n{3,}/g, '\n\n');
+      out[k] = a ? a.split('\n') : [];
+    }
+    return out;
+  }
   const SECTION_KEYS = [
     ['참석', 'people'], ['말씀', 'verse'], ['나눔', 'share'], ['기도', 'prayer'],
     ['기타', 'etc'], ['번개', 'etc'], ['광고', 'etc'], ['작성', 'writer'], ['날짜', 'date'],
@@ -268,6 +333,7 @@
       body,
       text,
       sec,
+      rsec: richSections(htmlToRich(body)), // 글 보기용: 꾸밈·빈 줄 살린 칸
       hasBody: !!body.trim(),
       people: sec.people ? namesFrom(sec.people) : namesBeforeSections(text),
       verse: sec.verse?.[0] || '',
@@ -403,7 +469,7 @@
    * 화면 (UI)
    * ════════════════════════════════════════════════════════════ */
   const APP = C.appName || '일산교회 청년회';
-  const APP_VERSION = '12.20-m'; // 내 정보 맨 아래에 보임 (휴대폰이 새 버전을 받았는지 확인용)
+  const APP_VERSION = '12.22-c'; // 내 정보 맨 아래에 보임 (휴대폰이 새 버전을 받았는지 확인용)
   // 화면 밝기 (기본: 밝게)
   const darkMQ = window.matchMedia('(prefers-color-scheme: dark)');
   function applyTheme() {
@@ -1027,20 +1093,23 @@
     if (!p) { $app.innerHTML = back + emptyState({ ic: 'alert', title: '교제록을 찾을 수 없어요', desc: '지워졌거나 볼 수 없는 글이에요' }); return; }
     const sec = (title, ic, inner, extra = '') => (inner ? `<section class="sec"><h2>${icon(ic)}${title}${extra}</h2>${inner}</section>` : '');
     const para = (s) => (s ? `<p class="sec__text">${esc(s)}</p>` : '');
+    // 꾸밈·빈 줄을 살린 칸 (없으면 글자만)
+    const rpara = (lines, s) => (lines && lines.length ? `<p class="sec__text">${lines.join('\n')}</p>` : para(s));
+    const rv = (p.rsec?.verse || []).slice(); while (rv.length && !rv[0]) rv.shift();
     const people = p.people.length ? sec('참석', 'users', `<div class="people">${p.people.map((n) => `<span class="person">${esc(n)}</span>`).join('')}</div>`, `<small>${p.people.length}명</small>`) : '';
     // 소제목(■ 양식이든 게시판의 [ 참석 ] 양식이든)이 2개 넘게 있으면 칸별로, 아니면 원문 그대로
     const RENDER = {
       people: () => people,
-      verse: () => sec('말씀', 'quote', p.verse || p.verseNote ? `<blockquote class="verse">${p.verse ? `<b>${esc(p.verse)}</b>` : ''}${para(p.verseNote)}</blockquote>` : ''),
-      share: () => sec('나눔', 'msg', para(p.share)),
+      verse: () => sec('말씀', 'quote', p.verse || p.verseNote ? `<blockquote class="verse">${p.verse ? `<b>${esc(p.verse)}</b>` : ''}${rpara(rv.slice(1), p.verseNote)}</blockquote>` : ''),
+      share: () => sec('나눔', 'msg', rpara(p.rsec?.share, p.share)),
       prayer: () => sec('기도제목', 'heart', p.prayers.length ? `<ul class="prs">${p.prayers.map((x) => prayerItem(x)).join('')}</ul>` : ''),
-      etc: () => sec('기타', 'pin', para(p.etc)),
+      etc: () => sec('기타', 'pin', rpara(p.rsec?.etc, p.etc)),
       writer: () => '', date: () => '',
     };
     const keys = Object.keys(p.sec || {});
     const body = keys.length >= 2
       // 참석 소제목 없이 맨 앞 'B - 이름…'으로 적은 글도 참석 칸을 맨 위에
-      ? (keys.includes('people') ? '' : people) + keys.map((k) => (RENDER[k] ? RENDER[k]() : sec(esc(k), 'pin', para((p.sec[k] || []).join('\n'))))).join('')
+      ? (keys.includes('people') ? '' : people) + keys.map((k) => (RENDER[k] ? RENDER[k]() : sec(esc(k), 'pin', rpara(p.rsec?.[k], (p.sec[k] || []).join('\n'))))).join('')
       : `${people}<div class="sec raw-html">${sanitize(p.body) || '<p class="muted">본문이 없어요</p>'}</div>`;
     const photos = p.photos.length
       ? sec('사진', 'image', `<div class="gallery g-${Math.min(p.photos.length, 4)}">${p.photos.map((u, i) => `<button type="button" class="gallery__item" data-photo="${i}" aria-label="사진 ${i + 1} 크게 보기">${imgTag(u)}</button>`).join('')}</div>`, `<small>${p.photos.length}장</small>`)
@@ -1710,7 +1779,13 @@
     $f.addEventListener('paste', (e) => { // 붙여넣기는 글자만
       if (!e.target.closest('.rt')) return;
       e.preventDefault();
-      document.execCommand('insertText', false, (e.clipboardData || window.clipboardData).getData('text/plain'));
+      let t = (e.clipboardData || window.clipboardData).getData('text/plain');
+      // 홈페이지 글의 꾸밈 코드(<p>, <span style=…>)가 글자로 복사된 경우: 코드는 빼고 글만 (줄은 살림)
+      if (/<\/?(p|span|br|strong|b|div|u|hr)\b[^>]*>/i.test(t)) {
+        const box = new DOMParser().parseFromString(t.replace(/\r?\n/g, '').replace(/<br\s*\/?>/gi, '\n').replace(/<\/(p|div)>/gi, '\n').replace(/<hr[^>]*>/gi, '\n'), 'text/html').body; // DOMParser: 스크립트·그림이 실행되지 않음
+        t = box.textContent.replace(/\u00a0/g, ' ').replace(/\n{3,}/g, '\n\n').trim();
+      }
+      document.execCommand('insertText', false, t);
     });
     $f.addEventListener('keydown', (e) => { if (e.key === 'Enter' && e.target.closest('.rt--line')) e.preventDefault(); });
     document.getElementById('witness')?.addEventListener('click', (e) => { const b = e.target.closest('[data-w]'); if (!b) return; const n = b.dataset.w; if (witnessDraft.has(n)) witnessDraft.delete(n); else witnessDraft.add(n); update(); });

@@ -1053,7 +1053,7 @@ async function webWrite(env, p) {
   if (!p.hash) return { status: 'error', result: 'hash가 필요합니다' };
   const boardId = String(p.boardId || '');
   if (!WRITE_BOARDS.includes(boardId)) return { status: 'error', result: '글을 쓸 수 없는 게시판이에요' };
-  const subject = String(p.subject || '').replace(/[\u{10000}-\u{10FFFF}]/gu, '').slice(0, 200); // 제목 이모지는 서버가 거절해서 뺌
+  const subject = String(p.subject || '').replace(/[\u{10000}-\u{10FFFF}]/gu, '').replace(/@@/g, '＠＠').slice(0, 200); // 제목 이모지는 서버가 거절해서 뺌
   if (subject.length < 3) return { status: 'error', result: '제목을 적어 주세요' };
   const html = String(p.content || '').replace(WEB_TAGS, '').replace(/\son\w+\s*=\s*("[^"]*"|'[^']*'|[^\s>]+)/gi, '');
   // 홈페이지 서버가 못 받는 글자 손보기 (시험으로 확인함)
@@ -1061,7 +1061,9 @@ async function webWrite(env, p) {
   // - 글자로 쓴 < > (&lt; &gt;): 서버가 진짜 태그로 되돌려 글이 깨짐 → 전각 ＜ ＞ 로
   const safe = html
     .replace(/[\u{10000}-\u{10FFFF}]/gu, (c) => `&#${c.codePointAt(0)};`)
-    .replace(/&lt;/g, '＜').replace(/&gt;/g, '＞');
+    .replace(/&lt;/g, '＜').replace(/&gt;/g, '＞')
+    // - @@: 홈페이지가 서버 응답을 @@ 로 잘라 읽어서, 글에 @@ 가 있으면 거기서 글이 잘리고 댓글 설정까지 어긋남 → 전각 ＠＠
+    .replace(/@@/g, '＠＠');
   // 홈페이지 onSubmit()과 같은 바꿔 쓰기 (& " ' 를 약속된 글자로)
   // 서버가 한 번 더 주소 풀기(urldecode)를 해서 + 는 빈칸이 되고 % 는 깨짐 → 미리 %2B, %25 로
   const descript = safe.replace(/&/g, '**').replace(/"/g, 'dqut').replace(/'/g, 'squt')

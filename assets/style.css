@@ -1564,3 +1564,5 @@ div.bchapter__title { cursor: default; }
 .form__actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 16px; }
 #editForm .field { display: block; }
 #editForm .wsec { display: grid; gap: 14px; }
+/* 번개 화면: 제목 아래 짧은 설명 */
+.bg-lead { margin: -10px 0 16px; color: var(--text-2); font-size: 15px; line-height: 1.55; word-break: keep-all; }

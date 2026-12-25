@@ -925,7 +925,7 @@ async function pushNextJob(env) {
 async function notifyMeetup(env, b, m) {
   const when = m.date ? `${Number(m.date.slice(5, 7))}월 ${Number(m.date.slice(8, 10))}일${m.time ? ` ${m.time}` : ''}` : '';
   const at = Date.now();
-  await env.CAL.put(`push:latest:bg:${b}`, JSON.stringify({ title: '새 번개가 열렸어요', body: [m.title, when, m.place].filter(Boolean).join(' · '), url: `/#/meetup/${m.id}`, at }));
+  await env.CAL.put(`push:latest:bg:${b}`, JSON.stringify({ title: `새 ${BOARD_NAME[b]}번개가 열렸어요`, body: [m.title, when, m.place].filter(Boolean).join(' · '), url: `/#/meetup/${m.id}`, at }));
   const jobKey = `pjob:bg:${m.id}`;
   return pushSendChunk(env, jobKey, { cursor: '', at, board: b, skip: m.by?.userid });
 }

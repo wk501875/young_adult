@@ -520,7 +520,7 @@
    * 화면 (UI)
    * ════════════════════════════════════════════════════════════ */
   const APP = C.appName || '일산교회 청년회';
-  const APP_VERSION = '12.22-f'; // 내 정보 맨 아래에 보임 (휴대폰이 새 버전을 받았는지 확인용)
+  const APP_VERSION = '12.25-a'; // 내 정보 맨 아래에 보임 (휴대폰이 새 버전을 받았는지 확인용)
   // 화면 밝기 (기본: 밝게)
   const darkMQ = window.matchMedia('(prefers-color-scheme: dark)');
   function applyTheme() {
@@ -3008,12 +3008,14 @@
   let bgBoard = store.get('bgBoard', '');
   const myBgBoard = () => (/자매|여/.test(auth.me?.sex || '') ? 'f' : /형제|남/.test(auth.me?.sex || '') ? 'm' : '');
   const bgApi = (api, params = {}) => callApi(api, { ...params, ...(isAdmin() && bgBoard ? { board: bgBoard } : {}) });
+  // 화면에 보이는 이름: 형제에게는 형제번개, 자매에게는 자매번개 (최고 관리자는 지금 보는 쪽)
+  const bgName = (b = (isAdmin() && bgBoard) || myBgBoard()) => `${BG_NAME[b] || ''}번개`;
   async function viewMeetups() {
     $app.innerHTML = `
-      <header class="page-head"><div><h1>번개</h1></div>
-        <button type="button" class="btn btn--primary btn--sm" id="bgNew">${icon('plus')}번개 열기</button></header>
+      <header class="page-head"><div><h1>${bgName()}</h1></div>
+        <button type="button" class="btn btn--primary btn--sm" id="bgNew">${icon('plus')}${bgName()} 열기</button></header>
       <div id="bgBoards"></div>
-      <div class="seg seg--full" id="bgTabs" role="group" aria-label="번개 보기">
+      <div class="seg seg--full" id="bgTabs" role="group" aria-label="${bgName()} 보기">
         <button type="button" data-t="up" aria-pressed="${bgTab === 'up'}">다가오는 번개</button>
         <button type="button" data-t="past" aria-pressed="${bgTab === 'past'}">지난 번개</button>
       </div>
@@ -3027,16 +3029,16 @@
     // 최고 관리자: 형제 번개 / 자매 번개 바꿔 보기
     if ((r.boards || []).length > 1) {
       const $bb = document.getElementById('bgBoards');
-      $bb.innerHTML = `<div class="chips chips--tight bg-boards" role="group" aria-label="게시판 고르기">${r.boards.map((k) => `<button type="button" class="chip" data-b="${k}" aria-pressed="${k === r.board}">${BG_NAME[k]} 번개</button>`).join('')}</div>`;
-      $bb.onclick = (e) => { const c = e.target.closest('[data-b]'); if (c && c.dataset.b !== r.board) { bgBoard = c.dataset.b; store.set('bgBoard', bgBoard); viewMeetups(); } };
+      $bb.innerHTML = `<div class="chips chips--tight bg-boards" role="group" aria-label="게시판 고르기">${r.boards.map((k) => `<button type="button" class="chip" data-b="${k}" aria-pressed="${k === r.board}">${bgName(k)}</button>`).join('')}</div>`;
+      $bb.onclick = (e) => { const c = e.target.closest('[data-b]'); if (c && c.dataset.b !== r.board) { bgBoard = c.dataset.b; store.set('bgBoard', bgBoard); renderChrome('meetup'); viewMeetups(); } };
     }
     const today = ymd(new Date());
     const items = r.items.filter((m) => (bgTab === 'up' ? m.date >= today : m.date < today))
       .sort((a, b) => (bgTab === 'up' ? 1 : -1) * (a.date.localeCompare(b.date) || (a.time || '').localeCompare(b.time || '')));
     if (!items.length) {
       $l.innerHTML = bgTab === 'up'
-        ? emptyState({ ic: 'zap', title: '다가오는 번개가 없어요', desc: '먼저 번개를 열어 보세요. 날짜와 장소만 정하면 돼요.', action: `<button type="button" class="btn btn--primary btn--sm" id="bgNew2">${icon('plus')}번개 열기</button>` })
-        : emptyState({ ic: 'zap', title: '지난 번개가 없어요' });
+        ? emptyState({ ic: 'zap', title: `다가오는 ${bgName(r.board)}가 없어요`, desc: '먼저 번개를 열어 보세요. 날짜와 장소만 정하면 돼요.', action: `<button type="button" class="btn btn--primary btn--sm" id="bgNew2">${icon('plus')}${bgName(r.board)} 열기</button>` })
+        : emptyState({ ic: 'zap', title: `지난 ${bgName(r.board)}가 없어요` });
       document.getElementById('bgNew2')?.addEventListener('click', () => editMeetup(null));
       return;
     }
@@ -3074,7 +3076,7 @@
   }
 
   async function viewMeetup(id) {
-    const back = `<a class="back" href="#/meetup">${icon('left')}번개</a>`;
+    const back = `<a class="back" href="#/meetup">${icon('left')}${bgName()}</a>`;
     $app.innerHTML = `${back}${skeletonCards(1)}`;
     const r = await bgApi('bg_get', { id });
     if (!document.querySelector('.back')) return;
@@ -3089,9 +3091,9 @@
     $app.innerHTML = `
       ${back}
       <article class="card detail bgd">
-        <div class="bgd__top"><span class="bgst bgst--${st[0]}">${st[1]}</span>${(r.boards || []).length > 1 ? `<span class="tag t-sky">${esc(r.boardName)} 번개</span>` : ''}</div>
+        <div class="bgd__top"><span class="bgst bgst--${st[0]}">${st[1]}</span><span class="tag t-sky">${bgName(r.board)}</span></div>
         <h1 class="detail__title">${esc(m.title)}</h1>
-        <div class="detail__by">${avatar(m.by.name, '', 'md', m.by.userid)}<div><b>${esc(m.by.name)}</b><span>번개를 열었어요${m.edited ? ' · 고침' : ''}</span></div></div>
+        <div class="detail__by">${avatar(m.by.name, '', 'md', m.by.userid)}<div><b>${esc(m.by.name)}</b><span>${bgName(r.board)}를 열었어요${m.edited ? ' · 고침' : ''}</span></div></div>
         <ul class="bgd__info">
           <li>${icon('calendar')}<span><b>${esc(bgWhen(m))}</b>${!past ? `<small>${daysLeft(m) === 0 ? '오늘이에요' : `${daysLeft(m)}일 남았어요`}</small>` : ''}</span></li>
           ${m.place ? `<li>${icon('pin')}<span><b>${esc(m.place)}</b>${link ? `<a href="${esc(link)}" target="_blank" rel="noopener" class="link-btn">지도 보기${icon('external')}</a>` : ''}</span></li>` : ''}
@@ -3156,7 +3158,7 @@
     // 후기를 이번 주 교제록 "기타"에 넣기
     document.getElementById('bgToLog')?.addEventListener('click', () => {
       const d = store.get('draft', null) || { date: ymd(new Date()), writer: auth.me?.name || '', people: [], extra: '', verse: '', verseNote: '', share: '', prayers: {}, etc: '' };
-      const line = `⚡ 번개 · ${m.title} (${bgWhen(m)}${m.place ? `, ${m.place}` : ''}) — ${r.joins.length}명\n${m.review}`;
+      const line = `⚡ ${bgName(r.board)} · ${m.title} (${bgWhen(m)}${m.place ? `, ${m.place}` : ''}) — ${r.joins.length}명\n${m.review}`;
       d.etc = [d.etc || d.bungae || '', line].filter(Boolean).join('\n\n');
       store.set('draft', d);
       toast('교제록 "기타"에 넣었어요');
@@ -3212,7 +3214,7 @@
     const tomorrow = ymd(new Date(Date.now() + 86400e3));
     const d = m || { title: '', date: tomorrow, time: '19:00', place: '', placeUrl: '', cap: '', deadline: '', note: '' };
     const sh = openSheet({
-      title: m ? '번개 고치기' : '번개 열기',
+      title: `${bgName()} ${m ? '고치기' : '열기'}`,
       body: `<form class="evform" id="bgForm" novalidate>
         <label class="field"><span class="field__label">무엇을 할까요</span><input class="input" name="title" value="${esc(d.title)}" maxlength="60" placeholder="예: 금요일 저녁 마라탕 번개"></label>
         <div class="grid-2">
@@ -3228,7 +3230,7 @@
         <label class="field"><span class="field__label">하고 싶은 말</span><textarea class="textarea" name="note" rows="3" maxlength="1000" placeholder="회비, 준비물, 누구나 환영 등">${esc(d.note)}</textarea></label>
         <p class="inline-error" id="bgErr" role="alert" hidden></p>
       </form>`,
-      actions: [{ label: '취소', value: null }, { label: m ? '저장' : '번개 열기', value: 'save', kind: 'primary' }],
+      actions: [{ label: '취소', value: null }, { label: m ? '저장' : `${bgName()} 열기`, value: 'save', kind: 'primary' }],
     });
     const f = sh.el.querySelector('#bgForm');
     f.title.focus();
@@ -3244,9 +3246,9 @@
       if (v.deadline && v.deadline.slice(0, 10) > v.date) return bad('마감은 번개 날짜보다 늦을 수 없어요', f.deadline);
       btn.disabled = true; btn.innerHTML = `${spinner}저장 중`;
       const res = await bgApi('bg_save', { id: m?.id || '', meetup: v });
-      if (res.status !== 'ok') { btn.disabled = false; btn.textContent = m ? '저장' : '번개 열기'; return bad(esc(errText(res))); }
+      if (res.status !== 'ok') { btn.disabled = false; btn.textContent = m ? '저장' : `${bgName()} 열기`; return bad(esc(errText(res))); }
       sh.close();
-      toast(m ? '고쳤어요' : '번개를 열었어요');
+      toast(m ? '고쳤어요' : `${bgName()}를 열었어요`);
       location.hash = `#/meetup/${encodeURIComponent(res.result.id)}`;
       if (m) viewMeetup(m.id);
     };
@@ -4348,7 +4350,7 @@
   const NAV = () => [
     ['list', '#/', '홈', 'book'],
     ['calendar', '#/calendar', '일정', 'calendar'],
-    ['meetup', '#/meetup', '번개', 'zap'],
+    ['meetup', '#/meetup', bgName(), 'zap'],
     ['write', '#/write', '쓰기', 'pen'],
     ['bible', '#/bible', '성경읽기', 'bookopen', '성경'], // 다섯째 = 휴대폰 아래 탭의 짧은 이름
     ['prayers', '#/prayers', '기도제목', 'heart', '기도'],
@@ -4366,7 +4368,7 @@
     const n = newCount();
     const counts = { list: n, album: state.albumNew || 0 };
     const badge = (k) => (counts[k] ? `<span class="badge" aria-label="새 글 ${counts[k]}개">${counts[k] > 99 ? '99+' : counts[k]}</span>` : '');
-    document.title = tab === 'list' ? APP : `${({ prayers: '기도제목', write: '교제록 쓰기', attendance: '참석 흐름', settings: '내 정보', calendar: '일정', admin: '관리', meetup: '번개', album: '앨범', bible: '성경읽기' })[tab] || '교제록'} · ${APP}`;
+    document.title = tab === 'list' ? APP : `${({ prayers: '기도제목', write: '교제록 쓰기', attendance: '참석 흐름', settings: '내 정보', calendar: '일정', admin: '관리', meetup: bgName(), album: '앨범', bible: '성경읽기' })[tab] || '교제록'} · ${APP}`;
     const $top = document.getElementById('topbar');
     if (!document.getElementById('gq')) $top.innerHTML = `
       <a class="brand" href="#/">${brandMark}<span>${esc(APP)}</span></a>

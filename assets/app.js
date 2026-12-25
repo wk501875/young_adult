@@ -520,7 +520,7 @@
    * 화면 (UI)
    * ════════════════════════════════════════════════════════════ */
   const APP = C.appName || '일산교회 청년회';
-  const APP_VERSION = '12.25-a'; // 내 정보 맨 아래에 보임 (휴대폰이 새 버전을 받았는지 확인용)
+  const APP_VERSION = '12.25-g'; // 내 정보 맨 아래에 보임 (휴대폰이 새 버전을 받았는지 확인용)
   // 화면 밝기 (기본: 밝게)
   const darkMQ = window.matchMedia('(prefers-color-scheme: dark)');
   function applyTheme() {
@@ -3011,9 +3011,11 @@
   // 화면에 보이는 이름: 형제에게는 형제번개, 자매에게는 자매번개 (최고 관리자는 지금 보는 쪽)
   const bgName = (b = (isAdmin() && bgBoard) || myBgBoard()) => `${BG_NAME[b] || ''}번개`;
   async function viewMeetups() {
+    const side = BG_NAME[(isAdmin() && bgBoard) || myBgBoard()];
     $app.innerHTML = `
       <header class="page-head"><div><h1>${bgName()}</h1></div>
         <button type="button" class="btn btn--primary btn--sm" id="bgNew">${icon('plus')}${bgName()} 열기</button></header>
+      ${side ? `<p class="bg-lead">식사, 운동, 봉사 뭐든 좋아요. 우리 자주 모여요!<br>${side}님들에게만 보이고 알림이 가요.</p>` : ''}
       <div id="bgBoards"></div>
       <div class="seg seg--full" id="bgTabs" role="group" aria-label="${bgName()} 보기">
         <button type="button" data-t="up" aria-pressed="${bgTab === 'up'}">다가오는 번개</button>

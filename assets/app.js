@@ -553,7 +553,7 @@
    * 화면 (UI)
    * ════════════════════════════════════════════════════════════ */
   const APP = C.appName || '일산교회 청년회';
-  const APP_VERSION = '12.28-a'; // 내 정보 맨 아래에 보임 (휴대폰이 새 버전을 받았는지 확인용)
+  const APP_VERSION = '12.28-b'; // 내 정보 맨 아래에 보임 (휴대폰이 새 버전을 받았는지 확인용)
   // 화면 밝기 (기본: 밝게)
   const darkMQ = window.matchMedia('(prefers-color-scheme: dark)');
   function applyTheme() {
@@ -1187,7 +1187,7 @@
     p.people.forEach((n) => bySex[sexOf(n)].push(n));
     const peopleInner = bySex.m.length || bySex.f.length
       ? [['m', '형제'], ['f', '자매'], ['', '그 밖에']].filter(([k]) => bySex[k].length)
-        .map(([k, t]) => `<div class="people-grp"><h3>${t} <small>${bySex[k].length}명</small></h3>${chips(bySex[k])}</div>`).join('')
+        .map(([k, t]) => `<div class="people-grp"><h3>${t}</h3>${chips(bySex[k])}</div>`).join('')
       : chips(p.people);
     const people = p.people.length ? sec('참석', 'users', peopleInner, `<small>${p.people.length}명</small>`) : '';
     // 소제목(■ 양식이든 게시판의 [ 참석 ] 양식이든)이 2개 넘게 있으면 칸별로, 아니면 원문 그대로

@@ -224,6 +224,38 @@
     const names = [...new Set(found)].filter((s) => !NOT_NAMES.has(s));
     return names.length >= 2 ? names : [];
   }
+  // 첫 소제목 전까지의 줄 (날짜 든 대괄호 제목은 건너뜀)
+  function headLines(text) {
+    const all = String(text).split('\n').filter((l) => !/^\s*\[[^\]]*\d[^\]]*\]\s*$/.test(l));
+    const end = all.findIndex((l) => /^\s*(\[[^\]]{1,20}\]|[■▶●◆])/.test(l));
+    return end < 0 ? all : all.slice(0, end);
+  }
+  // 참석자가 형제(m)인지 자매(f)인지: 줄 앞 "형제 -"/"B -" 묶음이나 이름 뒤 b/s 로 읽음
+  function sexFrom(lines) {
+    const out = {};
+    let cur = '';
+    for (const line of lines) {
+      if (/^\s*[-·•*]?\s*(\[[^\]]{1,20}\]|[■▶●◆])/.test(line)) { cur = ''; continue; }
+      const m = line.match(/^\s*[-·•*]?\s*(B|S|형제|자매)(?:님들?)?\s*(?:[(（]?\s*\d+\s*명?\s*[)）]?)?\s*(?:[-–:：]|\s|$)\s*/i);
+      if (m) cur = /^(b|형제)$/i.test(m[1]) ? 'm' : 'f';
+      else if (/^[^:：,，]{1,12}[:：]/.test(line)) cur = ''; // '새가족: …' 같은 다른 묶음
+      for (const t of line.slice(m ? m[0].length : 0).split(/[,，、·/\s]+/)) {
+        const raw = t.replace(/^[-·•*]+/, ''), name = cleanName(raw);
+        if (!/^[가-힣]{2,5}$/.test(name) || out[name]) continue;
+        const own = /[bB]$|\(형제\)$/.test(raw) ? 'm' : /[sS]$|\(자매\)$/.test(raw) ? 'f' : cur;
+        if (own) out[name] = own;
+      }
+    }
+    return out;
+  }
+  // 글에 표시가 없는 이름은 부서 명단(이름 뒤 b/s)에서 찾음. 부서마다 다르게 적힌 이름은 정하지 않음
+  function sexInRoster(name, dept, rosters) {
+    const look = (list) => { const s = sexFrom((list || []).map(String)); return s[name] || ''; };
+    const own = look(rosters[dept]);
+    if (own) return own;
+    const all = new Set(Object.values(rosters).map((l) => look(Array.isArray(l) ? l : [])).filter(Boolean));
+    return all.size === 1 ? [...all][0] : '';
+  }
   // 기도제목 한 줄: "- 김가람: 내용" 또는 "심윤서s - 백영주 (대학동기) : 내용"
   // 세 가지 양식을 모두 읽음
   //  · 앱/한 줄:   "- 김가람: 내용"  "심윤서s - 백영주 (대학동기) : 내용"   (순종부 등)
@@ -385,6 +417,7 @@
       rsec: richSections(htmlToRich(body)), // 글 보기용: 꾸밈·빈 줄 살린 칸
       hasBody: !!body.trim(),
       people: sec.people ? namesFrom(sec.people) : namesBeforeSections(text),
+      sexes: sexFrom(sec.people || headLines(text)), // 이름 → 형제(m)·자매(f)
       verse: sec.verse?.[0] || '',
       verseNote: (sec.verse || []).slice(1).join('\n'),
       share: (sec.share || []).join('\n'),
@@ -520,7 +553,7 @@
    * 화면 (UI)
    * ════════════════════════════════════════════════════════════ */
   const APP = C.appName || '일산교회 청년회';
-  const APP_VERSION = '12.25-g'; // 내 정보 맨 아래에 보임 (휴대폰이 새 버전을 받았는지 확인용)
+  const APP_VERSION = '12.28-b'; // 내 정보 맨 아래에 보임 (휴대폰이 새 버전을 받았는지 확인용)
   // 화면 밝기 (기본: 밝게)
   const darkMQ = window.matchMedia('(prefers-color-scheme: dark)');
   function applyTheme() {
@@ -1139,7 +1172,7 @@
   async function viewPost(id) {
     const back = `<a class="back" href="#/">${icon('left')}교제록</a>`;
     $app.innerHTML = `${back}<div class="card detail"><span class="sk sk-line" style="width:30%"></span><span class="sk sk-line" style="width:80%;height:24px"></span><span class="sk sk-line"></span><span class="sk sk-line"></span><span class="sk sk-line" style="width:60%"></span></div>`;
-    const p = await loadDetail(id);
+    const [p, rosters] = await Promise.all([loadDetail(id), loadRosters().catch(() => ({}))]);
     if (!document.querySelector('.detail')) return;
     if (!p) { $app.innerHTML = back + emptyState({ ic: 'alert', title: '교제록을 찾을 수 없어요', desc: '지워졌거나 볼 수 없는 글이에요' }); return; }
     const sec = (title, ic, inner, extra = '') => (inner ? `<section class="sec"><h2>${icon(ic)}${title}${extra}</h2>${inner}</section>` : '');
@@ -1147,7 +1180,16 @@
     // 꾸밈·빈 줄을 살린 칸 (없으면 글자만)
     const rpara = (lines, s) => (lines && lines.length ? `<p class="sec__text">${lines.join('\n')}</p>` : para(s));
     const rv = (p.rsec?.verse || []).slice(); while (rv.length && !rv[0]) rv.shift();
-    const people = p.people.length ? sec('참석', 'users', `<div class="people">${p.people.map((n) => `<span class="person">${esc(n)}</span>`).join('')}</div>`, `<small>${p.people.length}명</small>`) : '';
+    // 참석: 형제·자매를 나눠 보여 줌 (글에 표시가 없으면 부서 명단으로, 그래도 모르면 '그 밖에')
+    const sexOf = (n) => p.sexes?.[n] || sexInRoster(n, p.dept, rosters);
+    const chips = (list) => `<div class="people">${list.map((n) => `<span class="person">${esc(n)}</span>`).join('')}</div>`;
+    const bySex = { m: [], f: [], '': [] };
+    p.people.forEach((n) => bySex[sexOf(n)].push(n));
+    const peopleInner = bySex.m.length || bySex.f.length
+      ? [['m', '형제'], ['f', '자매'], ['', '그 밖에']].filter(([k]) => bySex[k].length)
+        .map(([k, t]) => `<div class="people-grp"><h3>${t}</h3>${chips(bySex[k])}</div>`).join('')
+      : chips(p.people);
+    const people = p.people.length ? sec('참석', 'users', peopleInner, `<small>${p.people.length}명</small>`) : '';
     // 소제목(■ 양식이든 게시판의 [ 참석 ] 양식이든)이 2개 넘게 있으면 칸별로, 아니면 원문 그대로
     const RENDER = {
       people: () => people,

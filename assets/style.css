@@ -1569,4 +1569,3 @@ div.bchapter__title { cursor: default; }
 /* 글 보기: 참석자를 형제·자매로 나눠 보여 주기 */
 .people-grp + .people-grp { margin-top: 14px; }
 .people-grp h3 { margin: 0 0 8px; font-size: 14px; font-weight: 600; color: var(--text-2); }
-.people-grp h3 small { font-size: 13px; font-weight: 500; color: var(--text-3); }
